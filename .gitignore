@@ -6,3 +6,4 @@ nohup.out
 paper_state.json
 desk_log.jsonl
 .env
+app.py
