@@ -1,12 +1,50 @@
 #!/usr/bin/env python3
 import json
-import subprocess
 import os
 import signal
-from flask import Flask, render_template, jsonify
+import subprocess
+from flask import Flask, render_template, jsonify, request, redirect, url_for, flash
+from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
+from werkzeug.security import generate_password_hash, check_password_hash
 from memecoin_desk import equity, load, C
 
 app = Flask(__name__)
+app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'fallback-secret-key-change-me')
+
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+
+USERS_FILE = "users.json"
+
+def load_users():
+    if os.path.exists(USERS_FILE):
+        with open(USERS_FILE, 'r') as f:
+            return json.load(f)
+    return {}
+
+def save_users(users):
+    with open(USERS_FILE, 'w') as f:
+        json.dump(users, f)
+
+class User(UserMixin):
+    def __init__(self, username):
+        self.id = username
+        self.username = username
+
+@login_manager.user_loader
+def load_user(user_id):
+    users = load_users()
+    if user_id in users:
+        return User(user_id)
+    return None
+
+# Создаём админа при первом запуске
+users = load_users()
+if not users:
+    users['BaronSamday'] = generate_password_hash('Makedon1981')
+    save_users(users)
+    print("✅ Создан админ: BaronSamday / Makedon1981")
 
 STATE_FILE = "paper_state.json"
 LOG_FILE = "desk_log.jsonl"
@@ -22,9 +60,50 @@ def get_pid():
 def is_running():
     return get_pid() is not None
 
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '')
+        users = load_users()
+        if username in users and check_password_hash(users[username], password):
+            login_user(User(username))
+            return redirect(url_for('index'))
+        flash('Неверный логин или пароль', 'error')
+    return render_template('login.html')
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '')
+        password2 = request.form.get('password2', '')
+        if not username or len(username) < 3:
+            flash('Логин должен быть минимум 3 символа', 'error')
+        elif len(password) < 6:
+            flash('Пароль должен быть минимум 6 символов', 'error')
+        elif password != password2:
+            flash('Пароли не совпадают', 'error')
+        else:
+            users = load_users()
+            if username in users:
+                flash('Пользователь уже существует', 'error')
+            else:
+                users[username] = generate_password_hash(password)
+                save_users(users)
+                flash('Регистрация успешна! Войдите в систему', 'success')
+                return redirect(url_for('login'))
+    return render_template('register.html')
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    return redirect(url_for('login'))
+
 @app.route('/')
 def index():
-    return render_template('index.html')
+    return render_template('index.html', current_user=current_user)
 
 @app.route('/api/status')
 def status():
@@ -40,13 +119,11 @@ def status():
 
 @app.route('/api/positions')
 def positions():
-    state = load()
-    return jsonify(state['pos'])
+    return jsonify(load()['pos'])
 
 @app.route('/api/closed')
 def closed():
-    state = load()
-    return jsonify(state['closed'][-50:])
+    return jsonify(load()['closed'][-50:])
 
 @app.route('/api/logs')
 def logs():
@@ -81,17 +158,19 @@ def news():
     return jsonify(all_news[:30])
 
 @app.route('/api/start', methods=['POST'])
+@login_required
 def start():
     if is_running():
         return jsonify({'error': 'Already running'}), 400
     subprocess.Popen(
-        ['nohup', 'python', SCRIPT, '&'],
+        ['python', SCRIPT],
         stdout=open('nohup.out', 'a'),
         stderr=subprocess.STDOUT
     )
     return jsonify({'success': True})
 
 @app.route('/api/stop', methods=['POST'])
+@login_required
 def stop():
     pid = get_pid()
     if pid:
@@ -100,6 +179,7 @@ def stop():
     return jsonify({'error': 'Not running'}), 400
 
 @app.route('/api/reset', methods=['POST'])
+@login_required
 def reset():
     if is_running():
         return jsonify({'error': 'Stop bot first'}), 400
@@ -108,5 +188,12 @@ def reset():
             os.remove(f)
     return jsonify({'success': True})
 
+@app.route('/api/current_user')
+def current_user_api():
+    if current_user.is_authenticated:
+        return jsonify({'username': current_user.username, 'authenticated': True})
+    return jsonify({'authenticated': False})
+
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=False)
+    port = int(os.environ.get('PORT', 7860))
+    app.run(host='0.0.0.0', port=port, debug=False)

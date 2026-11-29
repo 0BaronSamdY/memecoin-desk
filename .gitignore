@@ -1,9 +1,10 @@
 __pycache__/
 *.pyc
-*.pyo
 *.log
 nohup.out
 paper_state.json
 desk_log.jsonl
 .env
-app.py
+users.json
+bot.log
+server.log
