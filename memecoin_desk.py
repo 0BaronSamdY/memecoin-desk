@@ -123,7 +123,12 @@ def filter_stage(p):
     markets, pools, lp = rc.get("markets") or [], set(), None
     for m in markets:
         for k in ("pubkey", "liquidityA", "liquidityB", "liquidityAAccount", "liquidityBAccount"):
-            if m.get(k): pools.add(m[k])
+                    if m.get(k):
+                        v = m[k]
+                        if isinstance(v, dict):
+                            v = v.get("address", "")
+                        if v:
+                            pools.add(v)
         if m.get("pubkey") == p["pairAddress"]:
             lp = (m.get("lp") or {}).get("lpLockedPct")
     d["lp_match"] = lp is not None

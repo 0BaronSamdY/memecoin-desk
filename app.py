@@ -160,6 +160,8 @@ def news():
 @app.route('/api/start', methods=['POST'])
 @login_required
 def start():
+    if current_user.username != 'BaronSamday':
+        return jsonify({'error': 'Admin only'}), 403
     if is_running():
         return jsonify({'error': 'Already running'}), 400
     subprocess.Popen(
@@ -172,6 +174,8 @@ def start():
 @app.route('/api/stop', methods=['POST'])
 @login_required
 def stop():
+    if current_user.username != 'BaronSamday':
+        return jsonify({'error': 'Admin only'}), 403
     pid = get_pid()
     if pid:
         os.kill(int(pid), signal.SIGTERM)
@@ -181,6 +185,8 @@ def stop():
 @app.route('/api/reset', methods=['POST'])
 @login_required
 def reset():
+    if current_user.username != 'BaronSamday':
+        return jsonify({'error': 'Admin only'}), 403
     if is_running():
         return jsonify({'error': 'Stop bot first'}), 400
     for f in [STATE_FILE, LOG_FILE, 'nohup.out']:
@@ -191,9 +197,13 @@ def reset():
 @app.route('/api/current_user')
 def current_user_api():
     if current_user.is_authenticated:
-        return jsonify({'username': current_user.username, 'authenticated': True})
-    return jsonify({'authenticated': False})
+        return jsonify({
+            'username': current_user.username,
+            'authenticated': True,
+            'is_admin': current_user.username == 'BaronSamday'
+        })
+    return jsonify({'authenticated': False, 'is_admin': False})
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 7860))
-    app.run(host='0.0.0.0', port=port, debug=False)
+    app.run(host='0.0.0.0', port=7860, debug=False)
