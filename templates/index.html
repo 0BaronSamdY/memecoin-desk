@@ -293,5 +293,67 @@
         });
         setInterval(() => { updateStatus(); loadPositions(); }, 10000);
     </script>
+
+<!-- ===== STATS SECTION ===== -->
+<div class="stats-section" id="statsSection">
+  <h2>📊 <span class="st-t">Statistics</span></h2>
+  <div class="stats-grid">
+    <div class="stat-card"><div class="sv" id="stWinRate">—</div><div class="sl" data-en="Win Rate" data-ru="Процент побед" data-it="Tasso di vincita">Win Rate</div></div>
+    <div class="stat-card"><div class="sv" id="stTrades">—</div><div class="sl" data-en="Total Trades" data-ru="Всего сделок" data-it="Totale operazioni">Total Trades</div></div>
+    <div class="stat-card"><div class="sv" id="stPnl">—</div><div class="sl" data-en="Total P&L" data-ru="Общий P&L" data-it="P&L totale">Total P&L</div></div>
+    <div class="stat-card"><div class="sv" id="stPF">—</div><div class="sl" data-en="Profit Factor" data-ru="Фактор прибыли" data-it="Fattore di profitto">Profit Factor</div></div>
+    <div class="stat-card"><div class="sv" id="stAvgWin">—</div><div class="sl" data-en="Avg Win" data-ru="Средний выигрыш" data-it="Vincita media">Avg Win</div></div>
+    <div class="stat-card"><div class="sv" id="stAvgLoss">—</div><div class="sl" data-en="Avg Loss" data-ru="Средний убыток" data-it="Perdita media">Avg Loss</div></div>
+    <div class="stat-card"><div class="sv" id="stBest">—</div><div class="sl" data-en="Best Trade" data-ru="Лучшая сделка" data-it="Migliore operazione">Best Trade</div></div>
+    <div class="stat-card"><div class="sv" id="stWorst">—</div><div class="sl" data-en="Worst Trade" data-ru="Худшая сделка" data-it="Peggiore operazione">Worst Trade</div></div>
+    <div class="stat-card"><div class="sv" id="stDur">—</div><div class="sl" data-en="Avg Hold Time" data-ru="Ср. время удержания" data-it="Tempo medio">Avg Hold Time</div></div>
+  </div>
+  <div class="chart-box"><canvas id="equityChart"></canvas></div>
+</div>
+<style>
+.stats-section{margin:20px 0;padding:18px;background:#0d1117;border:1px solid #1f2a3a;border-radius:12px}
+.stats-section h2{color:#22d3ee;margin:0 0 14px;font-size:18px}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.stat-card{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:12px;text-align:center}
+.sv{font-size:20px;font-weight:700;color:#e6edf3}
+.sv.pos{color:#22c55e}.sv.neg{color:#ef4444}
+.sl{font-size:11px;color:#8b949e;margin-top:4px}
+.chart-box{background:#161b22;border-radius:10px;padding:12px;height:260px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+let _eqChart=null;
+function _lang(){return (localStorage.getItem('lang')||'ru').toLowerCase().slice(0,2)}
+function _fmtDur(s){if(!s)return '—';const h=Math.floor(s/3600),m=Math.floor((s%3600)/60);return h?h+'h '+m+'m':m+'m'}
+function _money(v){const s=v>=0?'+':'';return s+'$'+Math.abs(v).toFixed(2)}
+async function loadStats(){
+  try{
+    const [st,hist]=await Promise.all([fetch('/api/stats').then(r=>r.json()),fetch('/api/equity_history').then(r=>r.json())]);
+    const L=_lang();
+    document.querySelectorAll('#statsSection .sl').forEach(el=>{if(el.dataset[L])el.textContent=el.dataset[L]});
+    const t=document.querySelector('#statsSection .st-t');if(t)t.textContent={ru:'Статистика',en:'Statistics',it:'Statistiche'}[L]||'Statistics';
+    const set=(id,v,cls)=>{const e=document.getElementById(id);e.textContent=v;e.className='sv'+(cls?' '+cls:'')};
+    set('stWinRate',st.win_rate+'%',st.win_rate>=50?'pos':'neg');
+    set('stTrades',st.total_trades);
+    set('stPnl',_money(st.total_pnl),st.total_pnl>=0?'pos':'neg');
+    set('stPF',st.profit_factor>=999?'∞':st.profit_factor,st.profit_factor>=1?'pos':'neg');
+    set('stAvgWin',_money(st.avg_win),'pos');
+    set('stAvgLoss',_money(-st.avg_loss),'neg');
+    set('stBest',st.best_trade?_money(st.best_trade.pnl):'—','pos');
+    set('stWorst',st.worst_trade?_money(st.worst_trade.pnl):'—','neg');
+    set('stDur',_fmtDur(st.avg_duration_sec));
+    const labels=hist.map(p=>new Date(p.ts*1000).toLocaleDateString(L==='it'?'it-IT':L==='ru'?'ru-RU':'en-US',{day:'2-digit',month:'short'}));
+    const data=hist.map(p=>p.equity);
+    if(_eqChart)_eqChart.destroy();
+    _eqChart=new Chart(document.getElementById('equityChart'),{type:'line',
+      data:{labels,datasets:[{label:'Equity $',data,borderColor:'#22d3ee',backgroundColor:'rgba(34,211,238,.15)',fill:true,tension:.3,pointRadius:2}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+        scales:{y:{grid:{color:'#21262d'},ticks:{color:'#8b949e'}},x:{grid:{display:false},ticks:{color:'#8b949e',maxTicksLimit:8}}}}});
+  }catch(e){console.error('stats',e)}
+}
+setInterval(loadStats,15000);
+window.addEventListener('load',()=>{if(!document.getElementById('statsSection'))return;loadStats()});
+</script>
+
 </body>
 </html>

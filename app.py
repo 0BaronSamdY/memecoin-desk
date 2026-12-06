@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import json
 import os
+import time
 import signal
 import subprocess
 from flask import Flask, render_template, jsonify, request, redirect, url_for, flash
@@ -217,6 +218,54 @@ def start_bot_in_background():
         print("✅ Бот запущен в фоне")
     except Exception as e:
         print(f"⚠️ Не удалось запустить бота: {e}")
+
+
+
+
+@app.route('/api/stats')
+def stats():
+    state = load()
+    closed = state.get('closed', [])
+    pos = state.get('pos', {})
+    total = len(closed)
+    wins = sum(1 for c in closed if c.get('pnl', 0) > 0)
+    losses = total - wins
+    win_rate = (wins / total * 100) if total else 0
+    total_pnl = sum(c.get('pnl', 0) for c in closed)
+    gross_profit = sum(c.get('pnl', 0) for c in closed if c.get('pnl', 0) > 0)
+    gross_loss = abs(sum(c.get('pnl', 0) for c in closed if c.get('pnl', 0) < 0))
+    pf = (gross_profit / gross_loss) if gross_loss > 0 else (999.0 if gross_profit > 0 else 0)
+    avg_win = (gross_profit / wins) if wins else 0
+    avg_loss = (gross_loss / losses) if losses else 0
+    best = max(closed, key=lambda c: c.get('pnl', 0)) if closed else None
+    worst = min(closed, key=lambda c: c.get('pnl', 0)) if closed else None
+    durs = [(c['ts'] - c['entry_ts']) for c in closed if 'ts' in c and 'entry_ts' in c]
+    avg_dur = sum(durs) / len(durs) if durs else 0
+    return jsonify({
+        'total_trades': total, 'wins': wins, 'losses': losses,
+        'win_rate': round(win_rate, 1),
+        'total_pnl': round(total_pnl, 2),
+        'avg_pnl': round((total_pnl / total) if total else 0, 2),
+        'avg_win': round(avg_win, 2), 'avg_loss': round(avg_loss, 2),
+        'profit_factor': round(pf, 2),
+        'best_trade': best, 'worst_trade': worst,
+        'avg_duration_sec': int(avg_dur),
+        'equity': equity(state), 'cash': state.get('cash', 1000),
+        'open_positions': len(pos)
+    })
+
+
+@app.route('/api/equity_history')
+def equity_history():
+    state = load()
+    closed = sorted([c for c in state.get('closed', []) if 'ts' in c], key=lambda c: c['ts'])
+    history = [{'ts': 0, 'equity': 1000.0}]
+    eq = 1000.0
+    for c in closed:
+        eq += c.get('pnl', 0)
+        history.append({'ts': c['ts'], 'equity': round(eq, 2)})
+    history.append({'ts': int(time.time()), 'equity': round(equity(state), 2)})
+    return jsonify(history)
 
 
 if __name__ == '__main__':
