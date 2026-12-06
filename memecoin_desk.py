@@ -16,6 +16,7 @@ from collections import Counter
 from types import SimpleNamespace as NS
 import requests
 from notifier import notify_buy, notify_sell, notify_error
+from notifier import notify_buy, notify_sell, notify_error
 
 # ------------------------------ CONFIG ------------------------------
 C = NS(
@@ -229,6 +230,11 @@ def executor(s, p, score):
         notify_buy(sym, size/entry, entry, size)
     except Exception as e:
         print(f"TG buy error: {e}")
+    # Telegram: покупка
+    try:
+        notify_buy(sym, size/entry, entry, size)
+    except Exception as e:
+        print(f"TG buy error: {e}")
 
 
 def risk_manage(s):
@@ -251,6 +257,13 @@ def risk_manage(s):
             del s["pos"][mint]
             log("exit", mode="PAPER", mint=mint, symbol=pos["symbol"], pnl=round(pnl, 2),
                 pct=round(pnl / pos["size"] * 100, 1), trailing=pos["trail"])
+            # Telegram: продажа
+            try:
+                total_exit = pos["qty"] * fill
+                pnl_pct = pnl / pos["size"] * 100
+                notify_sell(pos["symbol"], pos["qty"], fill, total_exit, pnl, pnl_pct)
+            except Exception as e:
+                print(f"TG sell error: {e}")
             # Telegram: продажа
             try:
                 total_exit = pos["qty"] * fill
