@@ -204,7 +204,25 @@ def current_user_api():
         })
     return jsonify({'authenticated': False, 'is_admin': False})
 
+def start_bot_in_background():
+    """Запуск бота в фоновом процессе (для Render)"""
+    import subprocess
+    try:
+        subprocess.Popen(
+            ['python', 'memecoin_desk.py'],
+            stdout=open('bot.log', 'a'),
+            stderr=subprocess.STDOUT,
+            start_new_session=True
+        )
+        print("✅ Бот запущен в фоне")
+    except Exception as e:
+        print(f"⚠️ Не удалось запустить бота: {e}")
+
+
 if __name__ == '__main__':
-    port = int(os.environ.get('PORT', 7860))
+    # Автозапуск бота на Render
+    if os.environ.get('PORT'):
+        start_bot_in_background()
+    
     port = int(os.environ.get('PORT', 5000))
-app.run(host='0.0.0.0', port=port, debug=False)
+    app.run(host='0.0.0.0', port=port, debug=False)
