@@ -97,7 +97,6 @@ def register():
     return render_template('register.html')
 
 @app.route('/logout')
-@login_required
 def logout():
     logout_user()
     return redirect(url_for('login'))
@@ -159,7 +158,6 @@ def news():
     return jsonify(all_news[:30])
 
 @app.route('/api/start', methods=['POST'])
-@login_required
 def start():
     if current_user.username != 'BaronSamday':
         return jsonify({'error': 'Admin only'}), 403
@@ -173,7 +171,6 @@ def start():
     return jsonify({'success': True})
 
 @app.route('/api/stop', methods=['POST'])
-@login_required
 def stop():
     if current_user.username != 'BaronSamday':
         return jsonify({'error': 'Admin only'}), 403
@@ -184,7 +181,6 @@ def stop():
     return jsonify({'error': 'Not running'}), 400
 
 @app.route('/api/reset', methods=['POST'])
-@login_required
 def reset():
     if current_user.username != 'BaronSamday':
         return jsonify({'error': 'Admin only'}), 403
