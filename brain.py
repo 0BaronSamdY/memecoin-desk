@@ -21,6 +21,13 @@ def load():
         try:
             with open(PATH) as f: return json.load(f)
         except Exception:
+            try:
+                import db as _db
+                if _db.available():
+                    _b = _db.brain_load()
+                    if _b: return _b
+            except Exception:
+                pass
             return _new()
 
 def _save(b):
@@ -28,6 +35,11 @@ def _save(b):
     tmp = PATH + ".tmp"
     with open(tmp, "w") as f: json.dump(b, f)
     os.replace(tmp, PATH)
+    try:
+        import db as _db
+        if _db.available(): _db.brain_save(b)
+    except Exception:
+        pass
 
 def bucket_of(score):
     s = score or 70

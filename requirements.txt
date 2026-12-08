@@ -4,3 +4,5 @@ flask-httpauth==4.8.0
 requests==2.31.0
 feedparser==6.0.10
 werkzeug==3.0.1
+psycopg2-binary==2.9.9
+pg8000
