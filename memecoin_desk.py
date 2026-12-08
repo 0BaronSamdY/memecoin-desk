@@ -12,6 +12,7 @@ Morning: python memecoin_desk.py --report
 Data:    DexScreener (pairs, volume, txns) + RugCheck (authorities, LP lock, holders). No API keys.
 """
 import json, sys, time, traceback
+import brain
 from collections import Counter
 from types import SimpleNamespace as NS
 import requests
@@ -221,10 +222,19 @@ def executor(s, p, score):
         return log("skip", mint=mint, symbol=sym, why="no_cash")
     entry, stop = risk_plan(price)
     log("risk_approved", mint=mint, symbol=sym, entry=entry, stop=stop, size=size)
+    size = round(max(1.0, min(size * brain.size_coef(), s["cash"], size)), 2)  # brain: адаптивный размер, не выше 8%
     s["cash"] -= size
     s["pos"][mint] = dict(symbol=sym, pair=p["pairAddress"], entry=entry, qty=size / entry, size=size,
                           stop=stop, peak=entry, last=entry, trail=False, opened=time.time(), score=score)
     log("fill", mode="PAPER", mint=mint, symbol=sym, entry=entry, size=size, stop=stop, score=score)
+    fc = brain.forecast(score, size)
+    s["pos"][mint]["fc"] = fc
+    log("forecast", mint=mint, symbol=sym, score=score, p=fc["p"], ev_pct=fc["ev_pct"], ev_usd=fc["ev_usd"], conf=fc["conf"])
+    try:
+        from notifier import _send
+        _send("🔮 %s: прогноз %s%.2f$ (p %d%%, EV %+.1f%%) · размер %.0f$" % (sym, "+" if fc["ev_usd"] >= 0 else "", fc["ev_usd"], round(fc["p"] * 100), fc["ev_pct"], size))
+    except Exception:
+        pass
     # Telegram: покупка
     try:
         notify_buy(sym, size/entry, entry, size)
@@ -253,7 +263,9 @@ def risk_manage(s):
             fill = price * (1 - C.slip_pct / 100)
             pnl = pos["qty"] * fill - pos["size"]
             s["cash"] += pos["qty"] * fill
-            s["closed"].append(dict(symbol=pos["symbol"], pnl=pnl, pct=pnl / pos["size"] * 100, trail=pos["trail"]))
+            s["closed"].append(dict(symbol=pos["symbol"], pnl=pnl, pct=pnl / pos["size"] * 100, trail=pos["trail"], fc=pos.get("fc")))
+            brain.learn(dict(score=pos.get("score"), size=pos.get("size"), fc=pos.get("fc")), dict(pnl=pnl, pct=pnl / pos["size"] * 100, trail=pos["trail"]))
+            log("learn", mint=mint, symbol=pos["symbol"], lessons=brain.lessons(), size_coef=round(brain.size_coef(), 2), pnl=round(pnl, 2))
             del s["pos"][mint]
             log("exit", mode="PAPER", mint=mint, symbol=pos["symbol"], pnl=round(pnl, 2),
                 pct=round(pnl / pos["size"] * 100, 1), trailing=pos["trail"])

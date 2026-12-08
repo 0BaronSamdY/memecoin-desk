@@ -105,6 +105,12 @@ def logout():
 def index():
     return render_template('index.html', current_user=current_user)
 
+@app.route('/api/brain')
+def api_brain():
+    import brain as _b
+    b = _b.load()
+    return jsonify(ok=True, brain=b, prior=_b.PRIOR, buckets=_b.BUCKETS, size_cap_pct=8, size_now_pct=round(8 * _b.size_coef(), 2))
+
 @app.route('/api/status')
 def status():
     state = load()
