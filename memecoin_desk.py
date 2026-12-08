@@ -3,8 +3,8 @@
 Solana memecoin desk. PAPER TRADING ONLY (no wallet, no keys, no live mode).
 
 Pipeline, hard handoffs, each stage only sees what the previous one passed:
-  Scout -> Filter -> Analyst -> Risk (stop set BEFORE entry) -> Executor (paper fill)
-  -> Risk (manages stop/trail every cycle) ; Logger records every event and every kill.
+Scout -> Filter -> Analyst -> Risk (stop set BEFORE entry) -> Executor (paper fill)
+-> Risk (manages stop/trail every cycle) ; Logger records every event and every kill.
 
 Setup:   pip install requests
 Run:     python memecoin_desk.py            (leave it running overnight)
@@ -18,7 +18,6 @@ _RESTORED = False
 from collections import Counter
 from types import SimpleNamespace as NS
 import requests
-from notifier import notify_buy, notify_sell, notify_error
 from notifier import notify_buy, notify_sell, notify_error
 
 # ------------------------------ CONFIG ------------------------------
@@ -39,48 +38,106 @@ SMART_WALLETS = set()          # paste wallet addresses you trust; empty = compo
 W = dict(momentum=20, buyers=20, buy_sell=20, holder_growth=15, liq_mcap=15, smart=10)
 LOG, STATE = "desk_log.jsonl", "paper_state.json"
 DEX, RUG = "https://api.dexscreener.com", "https://api.rugcheck.xyz/v1"
-RATE = {"hits": 0, "last": 0.0, "until": 0.0}
 
+# ------------------------------ RATE LIMITER + CACHE ------------------------------
+class Limiter:
+    """Глобальный троттлер запросов. Не даём превышать ~150 req/min (запас под лимит DexScreener 300)."""
+    def __init__(self, min_interval=0.4):
+        self.min_interval = min_interval
+        self.last = 0.0
+
+    def wait(self):
+        dt = time.monotonic() - self.last
+        if dt < self.min_interval:
+            time.sleep(self.min_interval - dt)
+        self.last = time.monotonic()
+
+limiter = Limiter()
+_cache = {}                 # url -> (data, timestamp)
+CACHE_TTL = 60              # секунд жизни кэша
+CACHE_CLEANUP_EVERY = 300   # чистить кэш раз в 5 минут
+_last_cleanup = 0.0
 
 # ------------------------------ helpers / LOGGER ------------------------------
 def clamp(x):
     return max(0.0, min(1.0, x))
 
-
 def log(event, **kw):  # Logger agent: append-only JSONL, every event
     with open(LOG, "a") as f:
         f.write(json.dumps({"ts": int(time.time()), "event": event, **kw}, default=str) + "\n")
 
+def get(url, retries=5):
+    """GET с retry + exponential backoff на 429 + кэш на CACHE_TTL секунд."""
+    now = time.time()
+    # Проверяем кэш
+    if url in _cache:
+        data, ts = _cache[url]
+        if now - ts < CACHE_TTL:
+            return data
 
-def get(url):
-    r = requests.get(url, timeout=15)
-    if r.status_code == 429:
-        time.sleep(30)
-        raise RuntimeError("rate limited")
-    r.raise_for_status()
-    return r.json()
+    for attempt in range(retries):
+        limiter.wait()
+        try:
+            r = requests.get(url, timeout=15)
+        except requests.RequestException as e:
+            log("error", where="get_request", url=url, err=str(e), attempt=attempt)
+            time.sleep(2 ** attempt)
+            continue
 
+        if r.status_code == 429:
+            ra = r.headers.get("Retry-After")
+            wait = min(float(ra) if ra else 2 ** attempt, 60)
+            log("rate_limited", url=url, wait=round(wait, 1), attempt=attempt)
+            time.sleep(wait)
+            continue
+
+        r.raise_for_status()
+        data = r.json()
+        _cache[url] = (data, now)
+        return data
+
+    raise RuntimeError(f"rate limited after {retries} retries: {url}")
+
+def _cleanup_cache():
+    global _last_cleanup
+    now = time.time()
+    if now - _last_cleanup < CACHE_CLEANUP_EVERY:
+        return
+    for url in list(_cache.keys()):
+        if now - _cache[url][1] > CACHE_TTL * 5:
+            del _cache[url]
+    _last_cleanup = now
 
 def pairs_for(mints):
     out = []
     for i in range(0, len(mints), 30):
         try:
-            out += get(f"{DEX}/tokens/v1/solana/{','.join(mints[i:i + 30])}")
+            batch = get(f"{DEX}/tokens/v1/solana/{','.join(mints[i:i + 30])}")
+            out += batch
+            # Пауза между батчами, но не после последнего
+            if i + 30 < len(mints):
+                time.sleep(0.5)
         except Exception as e:
             log("error", where="dex_pairs", err=str(e))
-        time.sleep(0.3)
+            time.sleep(0.3)
     return out
-
 
 # ------------------------------ 1. SCOUT ------------------------------
 def scout():
     mints = set()
-    for path in ("/token-profiles/latest/v1", "/token-boosts/latest/v1"):
+    paths = ["/token-profiles/latest/v1", "/token-boosts/latest/v1"]
+
+    for i, path in enumerate(paths):
         try:
-            mints |= {x["tokenAddress"] for x in get(DEX + path) if x.get("chainId") == "solana"}
+            data = get(DEX + path)
+            mints |= {x["tokenAddress"] for x in data if x.get("chainId") == "solana"}
+            # Пауза между разными эндпоинтами
+            if i < len(paths) - 1:
+                time.sleep(1)
         except Exception as e:
             log("error", where="scout", err=str(e))
-        time.sleep(1)
+            time.sleep(1)
+
     best, now = {}, time.time()
     for p in pairs_for(list(mints)):
         mint = p.get("baseToken", {}).get("address")
@@ -97,7 +154,6 @@ def scout():
     log("scout", seen_tokens=len(mints), in_range=len(out))
     return [v[0] for v in out]
 
-
 # ------------------------------ 2. FILTER ------------------------------
 def rugcheck(mint):
     time.sleep(C.rc_delay)
@@ -105,8 +161,7 @@ def rugcheck(mint):
         return get(f"{RUG}/tokens/{mint}/report")
     except Exception as e:
         log("error", where="rugcheck", mint=mint, err=str(e))
-        return None
-
+    return None
 
 def filter_stage(p):
     """Returns (kill_reasons, detail, meta). meta is None if killed. Fails CLOSED on missing data."""
@@ -129,12 +184,12 @@ def filter_stage(p):
     markets, pools, lp = rc.get("markets") or [], set(), None
     for m in markets:
         for k in ("pubkey", "liquidityA", "liquidityB", "liquidityAAccount", "liquidityBAccount"):
-                    if m.get(k):
-                        v = m[k]
-                        if isinstance(v, dict):
-                            v = v.get("address", "")
-                        if v:
-                            pools.add(v)
+            if m.get(k):
+                v = m[k]
+                if isinstance(v, dict):
+                    v = v.get("address", "")
+                if v:
+                    pools.add(v)
         if m.get("pubkey") == p["pairAddress"]:
             lp = (m.get("lp") or {}).get("lpLockedPct")
     d["lp_match"] = lp is not None
@@ -160,11 +215,11 @@ def filter_stage(p):
     if dev > C.dev_max: bad.append("dev_holds_too_much")
     if rugs: bad.append("dev_rug_history")
     if bundled > C.bundle_max: bad.append("bundled_launch")
+
     d.update(lp=lp, top10=round(top10, 1), dev=round(dev, 1), bundled=round(bundled, 1))
     if bad:
         return bad, d, None
     return [], d, dict(holders=rc.get("totalHolders") or 0, owners={h.get("owner") for h in holders})
-
 
 # ------------------------------ 3. ANALYST ------------------------------
 def analyst(s, p, meta):
@@ -175,7 +230,7 @@ def analyst(s, p, meta):
         if snap is None:
             s["holders"][mint] = [int(meta["holders"] or 0), now]
         return None
-    
+
     meta_holders = int(meta["holders"] or 0)
     snap_holders = int(snap[0] or 0)
     growth = (meta_holders - snap_holders) / max(snap_holders, 1) * 100 / ((now - snap[1]) / 3600)  # %/hour
@@ -185,6 +240,7 @@ def analyst(s, p, meta):
     tx = (p.get("txns") or {}).get("h1") or {}
     buys, sells = tx.get("buys", 0), tx.get("sells", 0)
     accel = vol.get("h1", 0) / max(vol.get("h6", 0) / 6, 1)
+
     mcap = p.get("marketCap") or p.get("fdv") or 1
     liq = (p.get("liquidity") or {}).get("usd", 0)
     v = dict(
@@ -199,20 +255,17 @@ def analyst(s, p, meta):
     score = 100 * sum(v[k] * W[k] for k in v) / sum(W[k] for k in v)   # skipped components drop out
     return round(score, 1), {k: round(x, 2) for k, x in v.items()}
 
-
 # ------------------------------ 4+5. RISK (pre-trade) and EXECUTOR (paper) ------------------------------
 def equity(s):
     return s["cash"] + sum(x["qty"] * x["last"] for x in s["pos"].values())
-
 
 def risk_plan(price):
     entry = price * (1 + C.slip_pct / 100)
     return entry, entry * (1 - C.stop_pct / 100)         # stop exists BEFORE the order is allowed
 
-
 def executor(s, p, score):
     mint, sym = p["baseToken"]["address"], p["baseToken"]["symbol"]
-    
+
     # SAFE PRICE CHECK
     price = float(p.get("priceUsd") or 0)
     if price <= 0:
@@ -244,17 +297,12 @@ def executor(s, p, score):
         notify_buy(sym, size/entry, entry, size)
     except Exception as e:
         print(f"TG buy error: {e}")
-    # Telegram: покупка
-    try:
-        notify_buy(sym, size/entry, entry, size)
-    except Exception as e:
-        print(f"TG buy error: {e}")
-
 
 def risk_manage(s):
     if not s["pos"]:
         return
     px = {x["pairAddress"]: float(x.get("priceUsd") or 0) for x in pairs_for(list(s["pos"])) if x.get("priceUsd")}
+
     for mint, pos in list(s["pos"].items()):
         price = px.get(pos["pair"])
         if price is None or price <= 0:
@@ -281,18 +329,14 @@ def risk_manage(s):
                 notify_sell(pos["symbol"], pos["qty"], fill, total_exit, pnl, pnl_pct)
             except Exception as e:
                 print(f"TG sell error: {e}")
-            # Telegram: продажа
-            try:
-                total_exit = pos["qty"] * fill
-                pnl_pct = pnl / pos["size"] * 100
-                notify_sell(pos["symbol"], pos["qty"], fill, total_exit, pnl, pnl_pct)
-            except Exception as e:
-                print(f"TG sell error: {e}")
-
 
 # ------------------------------ LOOP ------------------------------
 def cycle(s):
     global _RESTORED
+
+    # Очистка старого кэша (раз в 5 минут)
+    _cleanup_cache()
+
     if not _RESTORED:
         _RESTORED = True
         try:
@@ -300,12 +344,12 @@ def cycle(s):
                 st = db.load_state()
                 if st:
                     s["cash"], s["closed"], s["pos"] = st["cash"], st["closed"], st["pos"]
-                    import json as _json
-                    _json.dump(s, open("paper_state.json", "w"))
-                    with open("desk_log.jsonl", "w") as _f:
-                        for _e in db.events_tail(200):
-                            _f.write(_json.dumps(_e, default=str) + "\n")
-                    print("✅ Восстановлено из Postgres: закрытых", len(s["closed"]), ", открытых", len(s["pos"]))
+                import json as _json
+                _json.dump(s, open("paper_state.json", "w"))
+                with open("desk_log.jsonl", "w") as _f:
+                    for _e in db.events_tail(200):
+                        _f.write(_json.dumps(_e, default=str) + "\n")
+                print("✅ Восстановлено из Postgres: закрытых", len(s["closed"]), ", открытых", len(s["pos"]))
         except Exception as _e:
             print("⚠️ restore из БД не удался:", _e)
     risk_manage(s)
@@ -331,7 +375,6 @@ def cycle(s):
         log("pass", mint=mint, symbol=sym, score=score, comps=comps)
         executor(s, p, score)
 
-
 def load():
     try:
         with open(STATE, "r") as f:
@@ -339,11 +382,9 @@ def load():
     except Exception:
         return dict(cash=C.equity, pos={}, holders={}, closed=[], seen={})
 
-
 def save(s):
     with open(STATE, "w") as f:
         json.dump(s, f)
-
 
 def report():
     with open(LOG, "r") as f:
@@ -355,7 +396,6 @@ def report():
     print("Kills by reason:", dict(kills.most_common()))
     for c in s["closed"][-15:]:
         print(f"  {c['symbol']:<10} {c['pct']:+.1f}%  {'(trail)' if c['trail'] else ''}")
-
 
 if __name__ == "__main__":
     if "--report" in sys.argv:
@@ -370,11 +410,9 @@ if __name__ == "__main__":
                 save(state)
             except Exception:
                 log("error", where="cycle", err=traceback.format_exc()[-500:])
-                time.sleep(max(0, min(120, RATE.get("until", 0) - time.time())))
             time.sleep(C.scan_every)
     except KeyboardInterrupt:
         save(state)
-
 
 # --- db sync: log wrapper ---
 if db.available():
