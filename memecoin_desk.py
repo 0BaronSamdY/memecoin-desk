@@ -33,12 +33,13 @@ C = NS(
     stop_pct=6.0, arm_pct=12.0,                                                  # Risk
     trail_pct=6.0,             # ASSUMPTION: trail distance from peak once armed
     slip_pct=1.0,              # paper slippage each way (real memecoin slippage is worse)
-    scan_every=60, rc_delay=2.5, max_eval=15, recheck=600, min_gap=300,
+    scan_every=90, rc_delay=2.5, max_eval=15, recheck=600, min_gap=300,
 )
 SMART_WALLETS = set()          # paste wallet addresses you trust; empty = component is skipped
 W = dict(momentum=20, buyers=20, buy_sell=20, holder_growth=15, liq_mcap=15, smart=10)
 LOG, STATE = "desk_log.jsonl", "paper_state.json"
 DEX, RUG = "https://api.dexscreener.com", "https://api.rugcheck.xyz/v1"
+RATE = {"hits": 0, "last": 0.0, "until": 0.0}
 
 
 # ------------------------------ helpers / LOGGER ------------------------------
@@ -369,7 +370,7 @@ if __name__ == "__main__":
                 save(state)
             except Exception:
                 log("error", where="cycle", err=traceback.format_exc()[-500:])
-                time.sleep(30)
+                time.sleep(max(0, min(120, RATE.get("until", 0) - time.time())))
             time.sleep(C.scan_every)
     except KeyboardInterrupt:
         save(state)
