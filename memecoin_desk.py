@@ -256,6 +256,15 @@ def analyst(s, p, meta):
     return round(score, 1), {k: round(x, 2) for k, x in v.items()}
 
 # ------------------------------ 4+5. RISK (pre-trade) and EXECUTOR (paper) ------------------------------
+
+def get_blacklist(s):
+    """Возвращает множество символов, которые дали убыток >50%."""
+    blacklist = set()
+    for c in s.get("closed", []):
+        if c.get("pct", 0) < -50:
+            blacklist.add(c["symbol"])
+    return blacklist
+
 def equity(s):
     return s["cash"] + sum(x["qty"] * x["last"] for x in s["pos"].values())
 
@@ -273,6 +282,11 @@ def executor(s, p, score):
 
     if mint in s["pos"] or len(s["pos"]) >= C.max_open:
         return log("skip", mint=mint, symbol=sym, why="already_open_or_max_open")
+    
+    # BLACKLIST CHECK: не покупаем токены с убытком >50% в истории
+    blacklist = get_blacklist(s)
+    if sym in blacklist:
+        return log("skip", mint=mint, symbol=sym, why="blacklisted_after_loss")
     size = min(equity(s) * C.max_pos_pct / 100, s["cash"])               # hard 8% cap
     if size < 1:
         return log("skip", mint=mint, symbol=sym, why="no_cash")
@@ -387,8 +401,16 @@ def save(s):
         json.dump(s, f)
 
 def report():
+    ev = []
     with open(LOG, "r") as f:
-        ev = [json.loads(l) for l in f]
+        for line in f:
+            line = line.strip()
+            if not line or not line.startswith("{"):
+                continue
+            try:
+                ev.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
     kills = Counter(r for e in ev if e["event"] == "kill" for r in e["reasons"])
     s = load()
     n, wins = len(s["closed"]), sum(c["pnl"] > 0 for c in s["closed"])
