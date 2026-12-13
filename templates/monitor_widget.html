@@ -1,0 +1,28 @@
+<div class="monitor-widget" style="padding:12px; border:1px solid #333; border-radius:10px; background:#161616; color:#eee; margin:10px 0;">
+    <h4 style="margin:0 0 8px 0; font-size:15px;">📊 Монитор мемкоинов</h4>
+    <p style="margin:4px 0; font-size:13px;">Статус: <span id="mon-status">…</span></p>
+    <p style="margin:4px 0; font-size:13px;">Проверок: <span id="mon-count">0</span></p>
+    <div id="mon-prices" style="margin:8px 0; font-family:monospace; font-size:13px;">Ожидание…</div>
+    <div id="mon-alerts" style="color:#ffb347; font-size:12px;"></div>
+    <button onclick="startMonitor()" style="padding:6px 10px; margin:4px 4px 0 0; background:#2e7d32; color:#fff; border:none; border-radius:5px; cursor:pointer;">▶️ Старт</button>
+    <button onclick="stopMonitor()" style="padding:6px 10px; margin:4px 0 0 0; background:#c62828; color:#fff; border:none; border-radius:5px; cursor:pointer;">⏹️ Стоп</button>
+</div>
+
+<script>
+async function updateMonitor(){
+  try{
+    const r = await fetch('/api/monitor/status');
+    const d = await r.json();
+    const s = document.getElementById('mon-status');
+    if(s){ s.textContent = d.running ? '🟢 Работает' : '⚪ Остановлен'; s.style.color = d.running ? '#4caf50' : '#888'; }
+    const c = document.getElementById('mon-count'); if(c) c.textContent = d.check_count || 0;
+    const p = document.getElementById('mon-prices');
+    if(p) p.innerHTML = Object.entries(d.last_prices||{}).map(([sym,v])=>`<div>${sym}: $${Number(v).toFixed(8)}</div>`).join('') || 'Нет данных';
+    const a = document.getElementById('mon-alerts');
+    if(a) a.innerHTML = (d.recent_alerts||[]).slice(-3).join('<br>');
+  }catch(e){ console.error('monitor', e); }
+}
+async function startMonitor(){ await fetch('/api/monitor/start',{method:'POST'}); updateMonitor(); }
+async function stopMonitor(){ await fetch('/api/monitor/stop',{method:'POST'}); updateMonitor(); }
+setInterval(updateMonitor, 4000); updateMonitor();
+</script>

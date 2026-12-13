@@ -1,0 +1,49 @@
+# Данные бота (не пушить)
+brain.json
+paper_state.json
+desk_log.jsonl
+bot.log
+server.log
+nohup.out
+watchdog.log
+debug.log
+faulthandler.log
+
+# Пользователи и секреты
+users.json
+.env
+*.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+*.bak
+*.backup*
+*.log
+*.pid
+playit
+*.jsonl
+paper_state*.json
+templates/index.html.*
+!templates/index.html
+
+*.old
+*.pre-*
+*.stable-p0*
+*.working-backup
+*.task1-backup
+*.v3.3-stable
+*.backup_*
