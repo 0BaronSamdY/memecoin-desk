@@ -595,5 +595,5 @@ try{build();resize();sync();window.mdGlobeRefresh=function(){layout()};window.md
 })();
 <script>document.querySelectorAll('details.sphere-details').forEach(function(el){el.addEventListener('toggle',function(){if(el.open&&window.mdGlobeResize)setTimeout(window.mdGlobeResize,50)})});</script>
 </script>
-</body>
+window.addEventListener('load',function(){setTimeout(function(){if(window.mdGlobeResize)window.mdGlobeResize()},120)});</body>
 </html>
