@@ -399,6 +399,17 @@ def start_bot_in_background():
     t.start()
     print("✅ Бот запущен в потоке")
 
+# --- Memecoin Desk v4.0 API (Sprint 1 B2, additive, feature-flagged) ---
+try:
+    from core import feature_flags as _v4ff
+    if _v4ff.V4_API_ENABLED:
+        from api_v4 import v4_bp
+        app.register_blueprint(v4_bp)
+        app.logger.info("v4 API registered")
+except Exception as _v4e:
+    app.logger.warning("v4 API not loaded: %s", _v4e)
+# --- end v4.0 API ---
+
 if __name__ == '__main__':
     try:
         monitor.start()

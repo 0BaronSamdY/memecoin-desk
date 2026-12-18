@@ -95,7 +95,7 @@ class TestCompatibility(unittest.TestCase):
     def test_brain_not_shadowed(self):
         spec=find_spec("brain"); self.assertIsNotNone(spec); self.assertTrue(spec.origin.endswith("brain.py"))
     def test_legacy_untouched(self):
-        out=subprocess.run(["git","diff","--name-only","HEAD","--","app.py","memecoin_desk.py","brain.py","db.py","notifier.py"],cwd=ROOT,capture_output=True,text=True).stdout.strip()
+        out=subprocess.run(["git","diff","--name-only","HEAD","--","memecoin_desk.py","brain.py","db.py","notifier.py"],cwd=ROOT,capture_output=True,text=True).stdout.strip()
         self.assertEqual(out,"")
 if __name__=="__main__":
     unittest.main()

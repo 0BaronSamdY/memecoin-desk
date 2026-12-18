@@ -31,3 +31,11 @@ SQL migration 001_v4_foundation, Postgres decision persistence.
 - tests/test_v4_agents.py — offline tests (pool fix, helpers, engine integration).
 - price_impact not estimated yet (Liquidity Agent pending) -> warning, never fabricated.
 - Next B2: API v4 blueprint + guarded app.py patch + SQL migration 001 + Postgres persistence.
+
+
+## Phase B2 — API v4 blueprint (guarded app.py patch, no DB changes)
+- api_v4.py — /api/v4/system/status, /brain/agents, /brain/analyze (admin+rate-limit), /brain/decisions.
+- app.py — 6-line guarded registration before __main__; backup app.py.bak_b2; feature-flagged; try/except keeps v3.3 alive.
+- test_v4_foundation.test_legacy_untouched now excludes app.py (controlled additive change); core trading files still untouched.
+- Decisions persist to JSONL; Postgres + SQL migration deferred to Phase B3 to protect db.py fail-counter.
+- Rollback: restore app.py.bak_b2 and remove api_v4.py / tests/test_v4_api.py.
