@@ -47,3 +47,8 @@ templates/index.html.*
 *.task1-backup
 *.v3.3-stable
 *.backup_*
+
+# local secrets & runtime (never commit)
+.secret_key
+users.json
+server.log

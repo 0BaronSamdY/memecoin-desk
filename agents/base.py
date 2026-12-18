@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from brain4.models import AgentFinding
 class BaseAgent(ABC):
     name="base"
+    priority = 10
     @abstractmethod
     def analyze(self, token_address, context):
         raise NotImplementedError

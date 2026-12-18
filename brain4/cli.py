@@ -1,9 +1,6 @@
 # CLI: python -m brain4.cli <solana_token_mint> [--json]  (SHADOW mode, no execution)
 import json, sys
-from brain4.agent_registry import AgentRegistry
-from brain4.decision_engine import DecisionEngine
-from agents.scanner_agent import ScannerAgent
-from agents.safety_agent import SafetyAgent
+from brain4 import runtime
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
@@ -12,10 +9,7 @@ def main(argv=None):
         return 2
     mint = argv[0].strip()
     as_json = "--json" in argv
-    reg = AgentRegistry()
-    reg.register(ScannerAgent())
-    reg.register(SafetyAgent())
-    d = DecisionEngine(reg).analyze(mint)
+    d = runtime.build_engine().analyze(mint)
     if as_json:
         print(json.dumps(d.to_dict(), ensure_ascii=False, indent=2, default=str))
     else:
@@ -27,9 +21,12 @@ def main(argv=None):
         print("Market: %s | Data quality: %s | Freshness: %ss" % (
             d.market_condition, d.data_quality, d.data_freshness_sec))
         print("Risk Gate: %s" % d.risk_gate)
+        print("Agents:")
+        for f in d.agent_findings:
+            print("  - %s: %s" % (f.get("agent"), f.get("status")))
         if d.warnings:
             print("Warnings:")
-            for w in d.warnings[:8]:
+            for w in d.warnings[:10]:
                 print("  - %s" % w)
         print("Explanation: %s" % d.explanation)
         print("Full log: v4_decision_log.jsonl (decision_id=%s)" % d.decision_id)

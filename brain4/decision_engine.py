@@ -24,7 +24,7 @@ class DecisionEngine:
         m["token_safety"]=s.get("token_safety")
         return m,s
     def analyze(self, token_address):
-        findings=self.registry.run_all(token_address)
+        findings=self.registry.run_all(token_address, {})
         sources=[]
         for f in findings:
             for src in f.sources:
@@ -55,6 +55,7 @@ class DecisionEngine:
             warns+=["agent_error:%s:%s"%(f.agent,f.error) for f in errors]
         if raw.get("whale_activity") is None:
             warns.append("whale_activity: INSUFFICIENT_DATA (no verified source)")
+        warns = list(dict.fromkeys(warns))
         parts=["Opportunity %s (%s), coverage %d%%."%(opp["score"],opp["category"],int(opp["coverage"]*100)),
                "Risk %s (%s), gate=%s."%(risk.score,risk.level,risk.gate)]
         if risk.blockers:

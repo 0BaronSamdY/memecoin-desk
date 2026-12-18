@@ -1,27 +1,26 @@
-# Memecoin Desk v4.0 API (Sprint 1 B2). Additive blueprint; auth + rate limit; no execution.
+# Memecoin Desk v4.0 API (Sprint 2). Additive blueprint; auth + rate limit; no execution.
 import json, os, time
 from flask import Blueprint, jsonify, request
 from flask_login import current_user, login_required
 from core import feature_flags as FF
-from brain4.agent_registry import AgentRegistry
-from brain4.decision_engine import DecisionEngine, LOG_PATH
-from agents.scanner_agent import ScannerAgent
-from agents.safety_agent import SafetyAgent
+from brain4 import runtime
+from brain4.decision_engine import LOG_PATH
 
 v4_bp = Blueprint("v4", __name__, url_prefix="/api/v4")
 _ADMIN = "BaronSamday"
 _rate = {}
 _RATE_MAX = 6
 _RATE_WINDOW = 60.0
+_engine = None
+
+def _get_engine():
+    global _engine
+    if _engine is None:
+        _engine = runtime.build_engine()
+    return _engine
 
 def _is_admin():
     return getattr(current_user, "username", None) == _ADMIN
-
-def _engine():
-    reg = AgentRegistry()
-    reg.register(ScannerAgent())
-    reg.register(SafetyAgent())
-    return DecisionEngine(reg)
 
 def _err(msg, code):
     return jsonify({"error": msg}), code
@@ -30,19 +29,18 @@ def _err(msg, code):
 @login_required
 def system_status():
     return jsonify({
-        "version": "v4.0-sprint1",
+        "version": "v4.0-sprint2",
         "trading_mode": FF.TRADING_MODE,
         "live_enabled": FF.LIVE_TRADING_ENABLED,
         "shadow": FF.V4_SHADOW_MODE,
         "api_enabled": FF.V4_API_ENABLED,
-        "agents": ["scanner", "safety"],
+        "agents": runtime.agent_names(),
     })
 
 @v4_bp.get("/brain/agents")
 @login_required
 def brain_agents():
-    return jsonify({"agents": [{"name": "scanner", "source": "dexscreener"},
-                               {"name": "safety", "source": "rugcheck"}]})
+    return jsonify({"agents": [{"name": n} for n in runtime.agent_names()]})
 
 @v4_bp.post("/brain/analyze")
 @login_required
@@ -62,7 +60,7 @@ def brain_analyze():
         return _err("rate limit: max %d analyses/min" % _RATE_MAX, 429)
     hits.append(now); _rate[user] = hits
     try:
-        d = _engine().analyze(mint)
+        d = _get_engine().analyze(mint)
         return jsonify(d.to_dict())
     except Exception as e:
         return _err("analysis failed: %s" % type(e).__name__, 500)

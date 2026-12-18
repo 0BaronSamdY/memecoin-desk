@@ -105,7 +105,6 @@ class SafetyAgent(BaseAgent):
         for rk in (report.get("risks") or []):
             if isinstance(rk, dict) and rk.get("name"):
                 warnings.append("rugcheck: %s" % rk["name"])
-        warnings.append("price_impact: not estimated yet (Liquidity Agent pending)")
         findings = ["mint=%s freeze=%s lp_locked=%s top10=%s risks=%s" % (
             scores["mint_enabled"], scores["freeze_enabled"], scores["lp_locked_pct"],
             scores["top10_pct"], scores["rugcheck_risk_count"])]

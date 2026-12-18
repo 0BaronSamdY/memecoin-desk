@@ -47,3 +47,13 @@ SQL migration 001_v4_foundation, Postgres decision persistence.
 - scripts/apply_v4_migration.py — refuses without DATABASE_URL; splits statements for psycopg2/pg8000.
 - decision_engine._log — writes Postgres only when FF.V4_DB_PERSIST (default false); JSONL always.
 - Rollback: drop v4_* tables (or leave; they are unused while flag off); remove v4_db.py / migration / script.
+
+
+# Sprint 2 — AI Agents (8 total)
+- New: Momentum, Liquidity (AMM impact ESTIMATE), Market (SOL proxy, TTL cache), Whale (honest INSUFFICIENT_DATA),
+  Strategy (read-only brain.json, min sample), Portfolio (read-only paper_state.json, soft limits).
+- Scanner priority=0 fills shared context; other agents reuse it -> no duplicate HTTP per token.
+- brain4/runtime.py — single wiring for CLI + API (no duplicate processes).
+- AgentRegistry sorts by (priority, name) and shares context dict across agents.
+- Whale stays INSUFFICIENT_DATA until a verified smart-wallet source exists; no fabricated data.
+- Rollback: remove new agents + runtime.py; restore api_v4.py/cli.py from git.

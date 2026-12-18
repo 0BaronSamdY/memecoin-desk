@@ -62,6 +62,7 @@ def pair_to_scores(pair):
 
 class ScannerAgent(BaseAgent):
     name = "scanner"
+    priority = 0
     def __init__(self, timeout=10):
         self.timeout = timeout
     def analyze(self, token_address, context):
