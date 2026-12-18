@@ -6,6 +6,8 @@ class TestApiV4(unittest.TestCase):
     def test_blueprint_imports(self):
         import api_v4
         self.assertEqual(api_v4.v4_bp.url_prefix, "/api/v4")
+        src = open(os.path.join(ROOT, "api_v4.py"), encoding="utf-8").read()
+        self.assertIn("runtime.agent_names()", src)
     def test_api_source_no_app_import(self):
         src = open(os.path.join(ROOT, "api_v4.py"), encoding="utf-8").read()
         self.assertNotIn("import app", src)
