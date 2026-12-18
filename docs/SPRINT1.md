@@ -1,0 +1,23 @@
+# Sprint 1 — Trading Brain Foundation (Phase A)
+
+## Added (additive only, v3.3 untouched)
+- core/feature_flags.py — SHADOW default; LIVE_TRADING_ENABLED hard-locked False.
+- brain4/models.py — contracts: SourceMeta, AgentFinding, RiskAssessment, Decision.
+- brain4/scoring_engine.py — weights v4.0.1 (20/15/20/15/10/10/10); missing data excluded, coverage reported.
+- brain4/risk_gate.py — independent FAIL-CLOSED gate with veto (mint/freeze/freshness/liquidity critical).
+- brain4/agent_registry.py + agents/base.py — pluggable agents, errors captured as findings.
+- brain4/decision_engine.py — Opportunity/Risk/Confidence separated; Decision Log -> v4_decision_log.jsonl.
+- tests/test_v4_foundation.py — 21 unit + compatibility tests.
+
+## Key decisions
+- Package named brain4 (NOT brain): a brain/ package would shadow legacy brain.py and break v3.3.
+- dataclasses instead of Pydantic: pydantic-core requires Rust build on Android/Termux; zero new deps.
+- Phase A does NOT write to Postgres: avoids db.py fail-counter side effects before migration exists.
+- Whale activity: no verified source -> None -> INSUFFICIENT_DATA warning, never fabricated.
+
+## Rollback
+No existing file modified. Remove new dirs (core/ brain4/ agents/ tests/ docs/) or stay on main.
+
+## Next (Phase B)
+Scanner/Safety agents (incl. pools.add fix), API v4 blueprint + guarded app.py patch,
+SQL migration 001_v4_foundation, Postgres decision persistence.
