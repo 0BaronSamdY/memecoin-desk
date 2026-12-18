@@ -78,3 +78,9 @@ class DecisionEngine:
                 fh.write(json.dumps(d.to_dict(),ensure_ascii=False,default=str)+chr(10))
         except Exception:
             pass
+        if FF.V4_DB_PERSIST:
+            try:
+                from brain4 import v4_db
+                v4_db.save_decision(d)
+            except Exception:
+                pass

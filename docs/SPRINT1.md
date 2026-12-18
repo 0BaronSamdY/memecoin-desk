@@ -39,3 +39,11 @@ SQL migration 001_v4_foundation, Postgres decision persistence.
 - test_v4_foundation.test_legacy_untouched now excludes app.py (controlled additive change); core trading files still untouched.
 - Decisions persist to JSONL; Postgres + SQL migration deferred to Phase B3 to protect db.py fail-counter.
 - Rollback: restore app.py.bak_b2 and remove api_v4.py / tests/test_v4_api.py.
+
+
+## Phase B3 — additive SQL migration + isolated Postgres persistence (default OFF)
+- db/migrations/001_v4_foundation.sql — ADDITIVE only (IF NOT EXISTS; v4_strategy_versions, v4_decisions, v4_agent_runs). No ALTER/DROP.
+- brain4/v4_db.py — isolated Postgres writer; NEVER touches legacy db.py fail-counter; no-op unless DATABASE_URL + table + V4_DB_PERSIST.
+- scripts/apply_v4_migration.py — refuses without DATABASE_URL; splits statements for psycopg2/pg8000.
+- decision_engine._log — writes Postgres only when FF.V4_DB_PERSIST (default false); JSONL always.
+- Rollback: drop v4_* tables (or leave; they are unused while flag off); remove v4_db.py / migration / script.

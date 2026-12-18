@@ -11,3 +11,5 @@ V4_API_ENABLED   = _env_bool("V4_API_ENABLED", True)
 # HARD LOCK: LIVE cannot be enabled via env until Sprint 6 + separate approval.
 LIVE_TRADING_ENABLED = False
 TRADING_MODE = "SHADOW" if V4_SHADOW_MODE else "PAPER"
+
+V4_DB_PERSIST = _env_bool("V4_DB_PERSIST", False)
