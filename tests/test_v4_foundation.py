@@ -90,7 +90,8 @@ class TestFlagsAndModels(unittest.TestCase):
 class TestCompatibility(unittest.TestCase):
     def test_legacy_syntax(self):
         for name in ("app.py","memecoin_desk.py","brain.py","db.py","notifier.py"):
-            ast.parse(open(os.path.join(ROOT,name),encoding="utf-8").read())
+            with open(os.path.join(ROOT,name),encoding="utf-8") as fh:
+                ast.parse(fh.read())
     def test_brain_not_shadowed(self):
         spec=find_spec("brain"); self.assertIsNotNone(spec); self.assertTrue(spec.origin.endswith("brain.py"))
     def test_legacy_untouched(self):

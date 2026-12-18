@@ -21,3 +21,13 @@ No existing file modified. Remove new dirs (core/ brain4/ agents/ tests/ docs/) 
 ## Next (Phase B)
 Scanner/Safety agents (incl. pools.add fix), API v4 blueprint + guarded app.py patch,
 SQL migration 001_v4_foundation, Postgres decision persistence.
+
+
+## Phase B1 — real data agents + CLI (app.py still untouched)
+- agents/scanner_agent.py — DexScreener single-token snapshot; pair_to_scores() pure/testable.
+- agents/safety_agent.py — RugCheck report; FIXES legacy pools.add() TypeError via safe str coercion;
+  missing mint/freeze authority -> None -> Risk Gate FAIL-CLOSED (unknown != safe).
+- brain4/cli.py — python -m brain4.cli <mint> [--json]; real analysis in SHADOW mode.
+- tests/test_v4_agents.py — offline tests (pool fix, helpers, engine integration).
+- price_impact not estimated yet (Liquidity Agent pending) -> warning, never fabricated.
+- Next B2: API v4 blueprint + guarded app.py patch + SQL migration 001 + Postgres persistence.
