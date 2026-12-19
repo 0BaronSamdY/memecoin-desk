@@ -86,3 +86,10 @@ SQL migration 001_v4_foundation, Postgres decision persistence.
 - learning/outcomes.py — forward-return + WIN/FALSE_POSITIVE/FALSE_NEGATIVE/CORRECT_REJECT labeling + summary.
 - learning/collector.py — join SHADOW log + PAPER trades to outcomes; agent reliability.
 - learning/evaluate.py — writes learning_report.json; no strategy auto-change.
+
+
+# Sprint 5B — Strategy Lab
+- learning/strategy_store.py — versions (baseline v4.0.1 active); propose=candidate; approve/rollback manual only.
+- learning/backtest.py — recompute opportunity under candidate weights from stored metrics_used; win_rate/PF/expectancy/maxDD; walk-forward + OVERFIT flag.
+- Decision now stores metrics_used for backtest reproducibility.
+- runtime uses active strategy weights (baseline = previous behavior).

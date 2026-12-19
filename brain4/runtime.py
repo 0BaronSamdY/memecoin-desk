@@ -27,6 +27,10 @@ def agent_names():
 
 def build_engine(log_path=None):
     reg = build_registry()
+    from brain4.scoring_engine import ScoringEngine
+    from learning.strategy_store import get_active
+    act = get_active()
+    sc = ScoringEngine(weights=act["weights"], version=act["version"])
     if log_path:
-        return DecisionEngine(reg, log_path=log_path)
-    return DecisionEngine(reg)
+        return DecisionEngine(reg, scoring=sc, log_path=log_path)
+    return DecisionEngine(reg, scoring=sc)

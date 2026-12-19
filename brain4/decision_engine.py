@@ -89,7 +89,7 @@ class DecisionEngine:
             agent_findings=[f.to_dict() for f in findings],warnings=warns,
             data_quality=round(quality,3),data_freshness_sec=round(age,1),
             risk_gate=risk.gate,strategy_version=STRATEGY_VERSION,
-            weights_version=opp["weights_version"],trading_mode=FF.TRADING_MODE)
+            weights_version=opp["weights_version"],trading_mode=FF.TRADING_MODE,metrics_used=metrics)
         self._log(d)
         return d
     def _log(self, d):

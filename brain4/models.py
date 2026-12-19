@@ -74,5 +74,6 @@ class Decision:
     strategy_version: str = ""
     weights_version: str = ""
     trading_mode: str = "SHADOW"
+    metrics_used: dict = field(default_factory=dict)
     def to_dict(self):
         return _enum_safe(asdict(self))
