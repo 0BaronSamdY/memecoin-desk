@@ -15,3 +15,5 @@ TRADING_MODE = "SHADOW" if V4_SHADOW_MODE else "PAPER"
 V4_DB_PERSIST = _env_bool("V4_DB_PERSIST", False)
 
 V4_RISK_ENGINE = _env_bool("V4_RISK_ENGINE", True)
+
+V4_PAPER_EXEC = _env_bool("V4_PAPER_EXEC", False)

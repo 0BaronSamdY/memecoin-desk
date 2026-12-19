@@ -70,3 +70,8 @@ SQL migration 001_v4_foundation, Postgres decision persistence.
 - execution/paper_executor.py — fees/slippage/AMM-impact/partial fills; fail-closed on stale/missing price.
 - Never touches legacy memecoin_desk.py / paper_state.json / DB.
 - CLI flag --paper-sim prints a clearly-labelled SIM (not a real trade, not persisted).
+
+
+# Sprint 4B — PAPER execution circuit (isolated)
+- execution/paper_portfolio.py — virtual balance/positions/PnL/equity/maxDD, limits (positions/exposure/per-trade/daily-loss), TP/SL, fail-closed on stale price.
+- execution/paper_runner.py — opt-in via V4_PAPER_EXEC; own state paper2_state.json / paper2_trades.jsonl (PAPER), never legacy/DB.
