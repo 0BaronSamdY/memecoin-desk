@@ -80,3 +80,9 @@ SQL migration 001_v4_foundation, Postgres decision persistence.
 # Sprint 4C — Smart Scanner
 - brain4/smart_scanner.py — DexScreener token-profiles discovery + watchlist fallback; pipeline scan (SHADOW); rank by opportunity.
 - --paper handoff only when V4_PAPER_EXEC=true; SCAN_PAUSE rate-limit courtesy.
+
+
+# Sprint 5A — Self-Learning COLLECT+EVALUATE (read-only)
+- learning/outcomes.py — forward-return + WIN/FALSE_POSITIVE/FALSE_NEGATIVE/CORRECT_REJECT labeling + summary.
+- learning/collector.py — join SHADOW log + PAPER trades to outcomes; agent reliability.
+- learning/evaluate.py — writes learning_report.json; no strategy auto-change.
