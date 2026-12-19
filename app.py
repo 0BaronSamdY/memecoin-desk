@@ -19,6 +19,17 @@ else:
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['SESSION_COOKIE_SECURE'] = os.environ.get('COOKIE_SECURE', '') in ('1', 'true', 'True')
+
+@app.context_processor
+def _inject_csrf():
+    import secrets as _s
+    from flask import session as _sess
+    if 'csrf' not in _sess:
+        _sess['csrf'] = _s.token_hex(16)
+    return {'csrf_token': lambda: _sess['csrf']}
 
 USERS_FILE = "users.json"
 
@@ -52,9 +63,13 @@ def admin_ok():
 
 users = load_users()
 if not users:
-    users['BaronSamday'] = generate_password_hash(os.environ.get('ADMIN_PASSWORD', 'REMOVED'))
-    save_users(users)
-    print("✅ Создан админ: BaronSamday")
+    _ap = os.environ.get('ADMIN_PASSWORD')
+    if _ap:
+        users['BaronSamday'] = generate_password_hash(_ap)
+        save_users(users)
+        print("✅ Создан админ: BaronSamday")
+    else:
+        print("WARN ADMIN_PASSWORD not set - admin NOT created (fail-closed). Set ADMIN_PASSWORD, delete users.json, restart.")
 
 STATE_FILE = "paper_state.json"
 LOG_FILE = "desk_log.jsonl"
@@ -90,6 +105,11 @@ NEWS_TTL = 300
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
+        from flask import session as _sess
+        if request.form.get('csrf_token') != _sess.get('csrf'):
+            flash("CSRF check failed")
+            return redirect(url_for('login'))
+    if request.method == 'POST':
         username = request.form.get('username', '').strip()
         password = request.form.get('password', '')
         users = load_users()
@@ -101,6 +121,11 @@ def login():
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
+    if request.method == 'POST':
+        from flask import session as _sess
+        if request.form.get('csrf_token') != _sess.get('csrf'):
+            flash("CSRF check failed")
+            return redirect(url_for('register'))
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
         password = request.form.get('password', '')

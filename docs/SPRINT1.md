@@ -99,3 +99,10 @@ SQL migration 001_v4_foundation, Postgres decision persistence.
 - app.py: weak fixed secret fallback removed; ephemeral random key + warning when FLASK_SECRET_KEY unset (fail-safe, no prod outage).
 - api_v4: /csrf-token + X-V4-CSRF enforcement on POST /brain/analyze; UI sends header.
 - Deferred to Security-2: CSRF on legacy login/register forms (needs template changes), password-hash audit/migration of users.json.
+
+
+# Security 2
+- app.py: admin NOT created when ADMIN_PASSWORD missing (fail-closed, removes weak REMOVED fallback).
+- CSRF on legacy login/register forms via session token + context_processor + hidden input; POST validated.
+- Session cookies: HttpOnly, SameSite=Lax, Secure only when COOKIE_SECURE=true.
+- Backups: *.bak_sec2. Deferred Security-3: login rate-limit, users.json hash-algorithm audit.
