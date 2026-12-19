@@ -33,6 +33,25 @@ class DecisionEngine:
         opp=self.scoring.score(metrics)
         market={"liquidity_usd":raw.get("liquidity_usd"),"price_impact_pct":raw.get("price_impact_pct")}
         risk=self.gate.assess(raw,market,sources)
+        _re_extra=[]
+        if FF.V4_RISK_ENGINE:
+            try:
+                from brain4.risk_engine import RiskEngine
+                _rep=RiskEngine().evaluate(raw,market,sources)
+                for _a in _rep.get("anomalies",[]):
+                    _re_extra.append("anomaly: "+_a)
+                if _rep.get("gate")=="BLOCK" and risk.gate=="PASS":
+                    risk.gate="BLOCK"
+                if _rep.get("gate")=="INSUFFICIENT_DATA" and risk.gate=="PASS":
+                    risk.gate="INSUFFICIENT_DATA"
+                _ord={"LOW":0,"MEDIUM":1,"HIGH":2,"CRITICAL":3}
+                if _ord.get(_rep.get("level"),0)>_ord.get(risk.level,0):
+                    risk.level=_rep["level"]
+                if _rep.get("score",0)>risk.score:
+                    risk.score=_rep["score"]
+                risk.blockers=list(set(list(risk.blockers)+list(_rep.get("blockers",[]))))
+            except Exception:
+                _re_extra=[]
         fresh=[s for s in sources if s.is_fresh(self.gate.c["max_age"])]
         quality=(sum(s.quality for s in fresh)/len(fresh)) if fresh else 0.0
         age=max((s.age_sec() for s in sources),default=0.0)
@@ -50,7 +69,7 @@ class DecisionEngine:
             status=DecisionStatus.WATCH.value
         else:
             status=DecisionStatus.REJECT.value
-        warns=[w for f in findings for w in f.warnings]
+        warns=[w for f in findings for w in f.warnings]+_re_extra
         if errors:
             warns+=["agent_error:%s:%s"%(f.agent,f.error) for f in errors]
         if raw.get("whale_activity") is None:

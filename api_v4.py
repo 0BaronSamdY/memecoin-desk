@@ -96,3 +96,11 @@ def brain_decision(decision_id):
                 if rec.get("decision_id") == decision_id:
                     return jsonify(rec)
     return _err("decision not found", 404)
+
+
+@v4_bp.after_request
+def _sec_headers(resp):
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    return resp

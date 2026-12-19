@@ -55,6 +55,14 @@ def report_to_scores(report):
     lpmax = max(lps) if lps else None
     hd = clamp(100.0 - top10) if top10 is not None else None
     risks = report.get("risks") or []
+    insider_pct = 0.0
+    for h in (report.get("topHolders") or []):
+        if isinstance(h, dict) and h.get("insider"):
+            p = _f(h.get("pct"))
+            if p is not None:
+                insider_pct += p
+    _names = " ".join(str(r.get("name", "")).lower() for r in risks if isinstance(r, dict))
+    sellability_risk = any(k in _names for k in ("honeypot", "sell tax", "transfer tax", "cannot sell"))
     if mint is None or freeze is None:
         ts = None
     else:
@@ -77,6 +85,8 @@ def report_to_scores(report):
         "holder_distribution": hd,
         "token_safety": ts,
         "rugcheck_risk_count": len(risks),
+        "insider_pct": insider_pct,
+        "sellability_risk": sellability_risk,
         "pool_addresses": sorted(extract_pool_addresses(report)),
     }
 

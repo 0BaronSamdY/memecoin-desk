@@ -57,3 +57,10 @@ SQL migration 001_v4_foundation, Postgres decision persistence.
 - AgentRegistry sorts by (priority, name) and shares context dict across agents.
 - Whale stays INSUFFICIENT_DATA until a verified smart-wallet source exists; no fabricated data.
 - Rollback: remove new agents + runtime.py; restore api_v4.py/cli.py from git.
+
+
+# Sprint 3 — Risk Intelligence
+- brain4/risk_engine.py — independent extended checks + anomaly detection (insider/dev, sellability/honeypot, wash-trading vol/liq, price spikes). Fail-closed, veto.
+- safety_agent now emits insider_pct + sellability_risk from RugCheck.
+- decision_engine runs RiskEngine behind V4_RISK_ENGINE; anomalies -> warnings + level/gate escalation.
+- /api/v4 security headers (nosniff/DENY/no-referrer). CSRF deferred to Security sprint (login flow); analyze JSON-POST already same-origin+Content-Type protected.
