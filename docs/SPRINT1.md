@@ -64,3 +64,9 @@ SQL migration 001_v4_foundation, Postgres decision persistence.
 - safety_agent now emits insider_pct + sellability_risk from RugCheck.
 - decision_engine runs RiskEngine behind V4_RISK_ENGINE; anomalies -> warnings + level/gate escalation.
 - /api/v4 security headers (nosniff/DENY/no-referrer). CSRF deferred to Security sprint (login flow); analyze JSON-POST already same-origin+Content-Type protected.
+
+
+# Sprint 4A — Paper Execution Engine 2.0 (isolated)
+- execution/paper_executor.py — fees/slippage/AMM-impact/partial fills; fail-closed on stale/missing price.
+- Never touches legacy memecoin_desk.py / paper_state.json / DB.
+- CLI flag --paper-sim prints a clearly-labelled SIM (not a real trade, not persisted).
