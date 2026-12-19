@@ -1,0 +1,92 @@
+{
+  "generated_at": 1797679593.234667,
+  "horizon_sec": 3600.0,
+  "evaluations": [
+    {
+      "decision_id": "513e909450d640a28f06988ec849bda0",
+      "token": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "symbol": "Bonk",
+      "status": "BUY_CANDIDATE",
+      "source": "SHADOW",
+      "horizon_sec": 3600.0,
+      "price_at": 1.949e-06,
+      "price_now": 2.053e-06,
+      "forward_return_pct": 5.336069779374048,
+      "label": "WIN",
+      "kind": "buy",
+      "strategy_version": "shadow-v4.0.1"
+    },
+    {
+      "decision_id": "7be78968de0140c8816193c32b52446b",
+      "token": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "symbol": "Bonk",
+      "status": "BUY_CANDIDATE",
+      "source": "SHADOW",
+      "horizon_sec": 3600.0,
+      "price_at": 1.939e-06,
+      "price_now": 2.053e-06,
+      "forward_return_pct": 5.879319236719964,
+      "label": "WIN",
+      "kind": "buy",
+      "strategy_version": "shadow-v4.0.1"
+    }
+  ],
+  "summary": {
+    "total": 2,
+    "evaluated": 2,
+    "buy_evaluated": 2,
+    "wins": 2,
+    "false_positives": 0,
+    "false_negatives": 0,
+    "win_rate": 1.0,
+    "accuracy": 1.0,
+    "by_strategy": {
+      "shadow-v4.0.1": {
+        "n": 2,
+        "wins": 2
+      }
+    }
+  },
+  "agent_reliability": {
+    "safety": {
+      "OK": 10,
+      "ERROR": 0,
+      "INSUFFICIENT_DATA": 0
+    },
+    "scanner": {
+      "OK": 10,
+      "ERROR": 0,
+      "INSUFFICIENT_DATA": 0
+    },
+    "liquidity": {
+      "OK": 9,
+      "ERROR": 0,
+      "INSUFFICIENT_DATA": 0
+    },
+    "market": {
+      "OK": 9,
+      "ERROR": 0,
+      "INSUFFICIENT_DATA": 0
+    },
+    "momentum": {
+      "OK": 9,
+      "ERROR": 0,
+      "INSUFFICIENT_DATA": 0
+    },
+    "portfolio": {
+      "OK": 8,
+      "ERROR": 0,
+      "INSUFFICIENT_DATA": 1
+    },
+    "strategy": {
+      "OK": 0,
+      "ERROR": 0,
+      "INSUFFICIENT_DATA": 9
+    },
+    "whale": {
+      "OK": 0,
+      "ERROR": 0,
+      "INSUFFICIENT_DATA": 9
+    }
+  }
+}

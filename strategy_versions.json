@@ -1,0 +1,73 @@
+{
+  "versions": [
+    {
+      "version": "v4.0.1",
+      "weights": {
+        "momentum": 20,
+        "volume": 15,
+        "liquidity": 20,
+        "market_trend": 15,
+        "holder_distribution": 10,
+        "whale_activity": 10,
+        "token_safety": 10
+      },
+      "thresholds": {
+        "strong": 75,
+        "buy": 60,
+        "watch": 40,
+        "conf_strong": 0.6,
+        "conf_buy": 0.45
+      },
+      "status": "active",
+      "created_at": 1797680127.4725018,
+      "note": "baseline",
+      "parent": null
+    },
+    {
+      "version": "v4.0.2",
+      "weights": {
+        "momentum": 25,
+        "volume": 15,
+        "liquidity": 20,
+        "market_trend": 15,
+        "holder_distribution": 10,
+        "whale_activity": 5,
+        "token_safety": 10
+      },
+      "thresholds": {
+        "strong": 75,
+        "buy": 60,
+        "watch": 40,
+        "conf_strong": 0.6,
+        "conf_buy": 0.45
+      },
+      "status": "candidate",
+      "created_at": 1797680127.6061532,
+      "note": "boost momentum",
+      "parent": "v4.0.1"
+    },
+    {
+      "version": "v4.0.3",
+      "weights": {
+        "momentum": 25,
+        "volume": 15,
+        "liquidity": 20,
+        "market_trend": 15,
+        "holder_distribution": 10,
+        "whale_activity": 5,
+        "token_safety": 10
+      },
+      "thresholds": {
+        "strong": 75,
+        "buy": 60,
+        "watch": 40,
+        "conf_strong": 0.6,
+        "conf_buy": 0.45
+      },
+      "status": "candidate",
+      "created_at": 1797680357.221504,
+      "note": "boost momentum",
+      "parent": "v4.0.1"
+    }
+  ]
+}
