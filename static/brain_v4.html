@@ -220,9 +220,10 @@ h+='<details class="acc"'+op+'><summary><span class="ring" style="background:'+c
 h+='<h2>Raw JSON</h2><pre class="json">'+esc(JSON.stringify(d,null,2))+'</pre>';
 $("dBody").innerHTML=h;$("drawer").classList.add("open");$("scrim").classList.add("open");$("drawer").setAttribute("aria-hidden","false");}
 function closeDrawer(){$("drawer").classList.remove("open");$("scrim").classList.remove("open");$("drawer").setAttribute("aria-hidden","true");}
+function csrfAnalyze(m){return api("/api/v4/csrf-token").then(function(t){return api("/api/v4/brain/analyze",{method:"POST",headers:{"Content-Type":"application/json","X-V4-CSRF":t.csrf_token},body:JSON.stringify({token_address:m})});});}
 function analyze(){var m=$("mint").value.trim();if(m.length<32||m.length>64){toast("Некорректный mint (32–64)","err");return;}
 var b=$("btnAnalyze");b.disabled=true;b.innerHTML='<span class="spin"></span>Анализ…';$("result").innerHTML='<div class="empty"><span class="spin" style="border-top-color:#14f195"></span>Агенты работают…</div>';
-api("/api/v4/brain/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token_address:m})}).then(function(d){S.decisions.unshift(d);S.cur=d;S.demo=false;banner("");
+csrfAnalyze(m).then(function(d){S.decisions.unshift(d);S.cur=d;S.demo=false;banner("");
 $("result").innerHTML='<div class="card pad" style="border-color:'+(DC[d.decision]||"#8b93a7")+'55"><div class="gauges">'+gauge(num(d.opportunity_score,0),100,"#14f195","Opportunity")+gauge(num(d.risk_score,0),100,RC[d.risk_level]||"#8b93a7","Risk")+gauge(num(d.confidence,0),1,"#9945ff","Confidence")+'</div><p class="expl" style="margin-top:10px">'+esc(d.explanation)+'</p></div>';
 toast("Решение: "+d.decision,"ok");render();}).catch(function(e){$("result").innerHTML='<div class="empty" style="color:#ffb3c0"><b>Ошибка</b>'+esc(e.message)+'</div>';toast(e.message,"err");}).then(function(){b.disabled=false;b.textContent="Анализировать";});}
 $("quick").innerHTML=QUICK.map(function(q){return '<button class="chip" data-m="'+q[1]+'">'+q[0]+'</button>';}).join("");

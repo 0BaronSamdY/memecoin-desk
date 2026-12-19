@@ -47,6 +47,10 @@ def brain_agents():
 def brain_analyze():
     if not _is_admin():
         return _err("admin only", 403)
+    from flask import session as _sess
+    _tok = request.headers.get("X-V4-CSRF", "")
+    if not _tok or _tok != _sess.get("v4_csrf"):
+        return _err("csrf token missing or invalid", 403)
     if not FF.V4_BRAIN_ENABLED:
         return _err("v4 brain disabled", 503)
     data = request.get_json(silent=True) or {}
@@ -104,3 +108,13 @@ def _sec_headers(resp):
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["Referrer-Policy"] = "no-referrer"
     return resp
+
+
+@v4_bp.get("/csrf-token")
+@login_required
+def csrf_token():
+    import secrets as _s
+    from flask import session as _sess
+    if "v4_csrf" not in _sess:
+        _sess["v4_csrf"] = _s.token_hex(16)
+    return jsonify({"csrf_token": _sess["v4_csrf"]})

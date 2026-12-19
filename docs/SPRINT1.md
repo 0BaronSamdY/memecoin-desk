@@ -93,3 +93,9 @@ SQL migration 001_v4_foundation, Postgres decision persistence.
 - learning/backtest.py — recompute opportunity under candidate weights from stored metrics_used; win_rate/PF/expectancy/maxDD; walk-forward + OVERFIT flag.
 - Decision now stores metrics_used for backtest reproducibility.
 - runtime uses active strategy weights (baseline = previous behavior).
+
+
+# Security 1
+- app.py: weak fixed secret fallback removed; ephemeral random key + warning when FLASK_SECRET_KEY unset (fail-safe, no prod outage).
+- api_v4: /csrf-token + X-V4-CSRF enforcement on POST /brain/analyze; UI sends header.
+- Deferred to Security-2: CSRF on legacy login/register forms (needs template changes), password-hash audit/migration of users.json.

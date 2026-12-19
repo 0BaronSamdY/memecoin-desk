@@ -8,7 +8,14 @@ from memecoin_desk import equity, load, C
 from robot.monitor import monitor
 
 app = Flask(__name__)
-app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'fallback-secret-key-change-me')
+_sk = os.environ.get('FLASK_SECRET_KEY')
+if _sk:
+    app.secret_key = _sk
+else:
+    import secrets as _secrets
+    app.secret_key = _secrets.token_hex(32)
+    app.logger.warning("FLASK_SECRET_KEY not set; using ephemeral key. Set it in production.")
+
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
