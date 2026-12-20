@@ -297,3 +297,24 @@ def live_execute():
         return e
     data = request.get_json(silent=True) or {}
     return jsonify(_get_live().execute(data, data.get("confirmation_token")))
+
+
+@v4_bp.post("/live/stop")
+@login_required
+def live_stop():
+    if not _is_admin():
+        return _err("admin only", 403)
+    e = _require_csrf()
+    if e:
+        return e
+    return jsonify(_get_live().emergency_stop())
+
+@v4_bp.post("/live/reset_stop")
+@login_required
+def live_reset_stop():
+    if not _is_admin():
+        return _err("admin only", 403)
+    e = _require_csrf()
+    if e:
+        return e
+    return jsonify(_get_live().reset_stop())

@@ -145,7 +145,7 @@ footer{max-width:1120px;margin:0 auto;padding:0 14px 30px;color:var(--txt3);font
     <button class="tabbtn active" data-tab="dash" role="tab" aria-selected="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Обзор</button>
     <button class="tabbtn" data-tab="analyze" role="tab" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>Анализ</button>
     <button class="tabbtn" data-tab="agents" role="tab" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.4"/><circle cx="5" cy="18" r="2.4"/><circle cx="19" cy="18" r="2.4"/><path d="M12 7.5 6 16m6-8.5L18 16M7.4 18h9.2"/></svg>Агенты</button>
-    <button class="tabbtn" data-tab="dec" role="tab" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Решения</button><button class="tabbtn" data-tab="scan" role="tab" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Сканер</button><button class="tabbtn" data-tab="lab" role="tab" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>Lab</button>
+    <button class="tabbtn" data-tab="dec" role="tab" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Решения</button><button class="tabbtn" data-tab="scan" role="tab" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Сканер</button><button class="tabbtn" data-tab="lab" role="tab" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>Lab</button><button class="tabbtn" data-tab="live" role="tab" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="4"/></svg>Live</button>
   </nav>
   <main>
     <div class="banner" id="banner"></div>
@@ -194,13 +194,36 @@ footer{max-width:1120px;margin:0 auto;padding:0 14px 30px;color:var(--txt3);font
         <button class="btn ghost sm" id="btnEval" style="margin-top:8px">Пересчитать отчёт</button></div>
       <div class="card pad"><h2>Strategy Lab</h2><div id="labStrategies"></div><div id="labBt" style="margin-top:10px"></div></div>
     </section>
+  
+    <section id="tab-live" class="tab" role="tabpanel" hidden>
+      <div class="card pad" style="border-color:rgba(255,77,109,.5)">
+        <h2 style="color:#ff8fa3">Live Trading — DISABLED</h2>
+        <div class="banner show err" style="display:block">LIVE-исполнение жёстко отключено. Preview доступен (read-only); execute всегда возвращает REJECTED: live_disabled. Активация — только после Sprint 6B + явного разрешения + 30 дней paper.</div>
+        <div class="stats" id="liveStats"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn ghost sm" id="btnStop">Emergency Stop</button>
+          <button class="btn ghost sm" id="btnResetStop">Reset Stop</button>
+        </div>
+      </div>
+      <div class="card pad"><h2>Preview (read-only)</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+          <div class="ctl" style="flex:1;min-width:160px"><label>Mint</label><input type="text" id="liveMint" placeholder="Solana mint"></div>
+          <div class="ctl"><label>Side</label><select id="liveSide"><option>buy</option><option>sell</option></select></div>
+          <div class="ctl"><label>Notional $</label><input type="text" id="liveNotional" value="50"></div>
+          <button class="btn" id="btnPreview">Preview</button>
+        </div>
+        <div id="livePreview" style="margin-top:10px"></div>
+        <button class="btn ghost sm" id="btnExec" style="margin-top:10px;opacity:.6">Execute (hard-disabled)</button>
+        <div id="liveExec" style="margin-top:8px"></div>
+      </div>
+    </section>
   </main>
 </div>
 <nav class="tabbar" role="tablist" aria-label="Разделы">
   <button class="tabbtn active" data-tab="dash" role="tab" aria-selected="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Обзор</button>
   <button class="tabbtn" data-tab="analyze" role="tab" aria-selected="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>Анализ</button>
   <button class="tabbtn" data-tab="agents" role="tab" aria-selected="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.4"/><circle cx="5" cy="18" r="2.4"/><circle cx="19" cy="18" r="2.4"/><path d="M12 7.5 6 16m6-8.5L18 16M7.4 18h9.2"/></svg>Агенты</button>
-  <button class="tabbtn" data-tab="dec" role="tab" aria-selected="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Решения</button><button class="tabbtn" data-tab="scan" role="tab" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Сканер</button><button class="tabbtn" data-tab="lab" role="tab" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>Lab</button>
+  <button class="tabbtn" data-tab="dec" role="tab" aria-selected="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Решения</button><button class="tabbtn" data-tab="scan" role="tab" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Сканер</button><button class="tabbtn" data-tab="lab" role="tab" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>Lab</button><button class="tabbtn" data-tab="live" role="tab" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="4"/></svg>Live</button>
 </nav>
 <footer>Аналитические статусы — не финансовые рекомендации. SHADOW: решения не исполняются, LIVE заблокирован. Данные: DexScreener · RugCheck; отсутствующие помечаются INSUFFICIENT_DATA.</footer>
 <div class="scrim" id="scrim"></div>
@@ -213,7 +236,7 @@ var DC={STRONG_BUY_CANDIDATE:"#14f195",BUY_CANDIDATE:"#3ddc97",WATCH:"#ffb020",H
 var RC={LOW:"#14f195",MEDIUM:"#ffb020",HIGH:"#ff7a45",CRITICAL:"#ff4d6d"};
 var SRC={scanner:"dexscreener",safety:"rugcheck",market:"dexscreener·SOL",momentum:"derived",liquidity:"AMM est.",whale:"нет источника",strategy:"brain.json",portfolio:"paper_state"};
 var QUICK=[["BONK","DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"],["WIF","EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"],["POPCAT","7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr"]];
-var TABS=["dash","analyze","agents","dec","scan","lab"];
+var TABS=["dash","analyze","agents","dec","scan","lab","live"];
 var S={decisions:[],status:null,connected:false,demo:false,cur:null,cfg:{search:"",status:"",gate:"",sort:"time",min:0}};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function num(v,d){return(v==null||isNaN(v))?d:Number(v);}
@@ -251,7 +274,7 @@ function loadDec(){return api("/api/v4/brain/decisions?limit=200").then(function
 function loadAll(){return loadStatus().then(loadDec).then(loadExtra).then(function(){banner("");render();}).catch(function(e){S.decisions=demo();S.demo=true;banner("⚠ DEMO DATA — бэкенд недоступен ("+esc(e.message)+"). <a href='/'>Войти</a>");render();});}
 function filtered(){var c=S.cfg,q=c.search.toLowerCase();var a=S.decisions.filter(function(d){if(c.status&&d.decision!==c.status)return false;if(c.gate&&d.risk_gate!==c.gate)return false;if(num(d.opportunity_score,0)<c.min)return false;if(q&&((d.symbol||"")+" "+(d.token_address||"")+" "+(d.decision||"")).toLowerCase().indexOf(q)<0)return false;return true;});
 a.sort(function(x,y){if(c.sort==="opp")return num(y.opportunity_score,0)-num(x.opportunity_score,0);if(c.sort==="risk")return num(y.risk_score,0)-num(x.risk_score,0);if(c.sort==="conf")return num(y.confidence,0)-num(x.confidence,0);return num(y.timestamp,0)-num(x.timestamp,0);});return a;}
-function render(){renderStats();renderAgents();renderGauges();renderTimeline();renderList();renderScan();renderLab();}
+function render(){renderStats();renderAgents();renderGauges();renderTimeline();renderList();renderScan();renderLab();renderLive();}
 function renderStats(){var a=filtered(),avg=0;for(var i=0;i<a.length;i++)avg+=num(a[i].opportunity_score,0);avg=a.length?avg/a.length:0;
 var it=[[(S.status&&S.status.version)||"v4","версия","#9945ff"],[String((S.status&&S.status.agents||[]).length||8),"агентов","#14f195"],[String(a.length),"решений","#00c2ff"],[avg.toFixed(1),"avg opp","#ffb020"],[(S.status&&S.status.live_enabled)?"ON":"OFF","live","#ff4d6d"]];
 $("stats").innerHTML=it.map(function(x){return '<div class="stat"><i style="background:'+x[2]+'"></i><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div>';}).join("");}
@@ -307,7 +330,7 @@ $("fMin").addEventListener("input",function(){S.cfg.min=+this.value;$("minVal").
 $("dClose").onclick=closeDrawer;$("scrim").onclick=closeDrawer;document.addEventListener("keydown",function(e){if(e.key==="Escape")closeDrawer();});
 
 function csrfPost(u,b){return api("/api/v4/csrf-token").then(function(t){return api(u,{method:"POST",headers:{"Content-Type":"application/json","X-V4-CSRF":t.csrf_token},body:JSON.stringify(b||{})});});}
-function loadExtra(){return Promise.all([api("/api/v4/scanner/tokens").catch(function(){return {results:[]};}),api("/api/v4/learning/report").catch(function(){return null;}),api("/api/v4/strategies").catch(function(){return null;})]).then(function(r){S.scan=r[0]||{results:[]};S.lab={report:r[1],strategies:r[2]};});}
+function loadExtra(){return Promise.all([api("/api/v4/scanner/tokens").catch(function(){return {results:[]};}),api("/api/v4/learning/report").catch(function(){return null;}),api("/api/v4/strategies").catch(function(){return null;}),api("/api/v4/live/status").catch(function(){return null;})]).then(function(r){S.scan=r[0]||{results:[]};S.lab={report:r[1],strategies:r[2]};S.live=r[3];});}
 function renderScan(){var box=$("scanList");if(!box)return;var res=(S.scan&&S.scan.results)||[];
  $("scanMeta").textContent=(S.scan&&S.scan.generated_at)?("последний скан: "+fmtT(S.scan.generated_at)):"скан ещё не запускался";
  if(!res.length){box.innerHTML='<div class="empty">Нет кандидатов. Нажми «Запустить скан».</div>';}
@@ -326,6 +349,17 @@ function renderLab(){var rep=S.lab&&S.lab.report;var s=rep&&rep.summary;var sum=
   var rbs=box.querySelectorAll("[data-rb]");for(var k=0;k<rbs.length;k++){rbs[k].onclick=function(){var v=this.getAttribute("data-rb");if(!confirm("Rollback to "+v+" ?"))return;csrfPost("/api/v4/strategies/rollback",{version:v}).then(function(r){toast("Active: "+r.active,"ok");loadExtra().then(renderLab);}).catch(function(e){toast(e.message,"err");});};}
  }
  var be=$("btnEval");if(be)be.onclick=function(){be.disabled=true;csrfPost("/api/v4/learning/evaluate",{}).then(function(r){S.lab.report=r;toast("Отчёт обновлён","ok");renderLab();}).catch(function(e){toast(e.message,"err");}).then(function(){be.disabled=false;});};
+}
+
+function renderLive(){var st=S.live;var box=$("liveStats");if(!box)return;
+ box.innerHTML=st?('<div class="stat"><b>'+(st.enabled?"ON":"OFF")+'</b><span>enabled</span></div><div class="stat"><b>'+esc(st.mode)+'</b><span>mode</span></div><div class="stat"><b>'+(st.wallet_connected?"yes":"no")+'</b><span>wallet</span></div><div class="stat"><b>'+(st.emergency_stopped?"YES":"no")+'</b><span>estop</span></div><div class="stat"><b>'+esc(st.max_notional_usd)+'</b><span>max $</span></div>'):'<div class="empty">нет статуса</div>';
+ var bs=$("btnStop");if(bs)bs.onclick=function(){csrfPost("/api/v4/live/stop",{}).then(function(){toast("Emergency stop ON","err");loadExtra().then(render);}).catch(function(e){toast(e.message,"err");});};
+ var br=$("btnResetStop");if(br)br.onclick=function(){csrfPost("/api/v4/live/reset_stop",{}).then(function(){toast("Stop reset","ok");loadExtra().then(render);}).catch(function(e){toast(e.message,"err");});};
+ var bp=$("btnPreview");if(bp)bp.onclick=function(){var m=$("liveMint").value.trim();if(m.length<32||m.length>64){toast("mint 32-64","err");return;}bp.disabled=true;bp.textContent="…";
+   csrfAnalyze(m).then(function(d){var sc={};(d.agent_findings||[]).forEach(function(f){if(f.agent==="scanner")sc=f.scores||{};});
+     return csrfPost("/api/v4/live/preview",{token:m,side:$("liveSide").value,notional:+($("liveNotional").value||50),price:sc.price_usd,liquidity_usd:sc.liquidity_usd,price_ts:Date.now()/1000,gate:d.risk_gate});
+   }).then(function(p){$("livePreview").innerHTML='<pre class="json">'+esc(JSON.stringify(p,null,2))+'</pre>';toast("Preview: "+p.status,p.status==="PREVIEW_OK"?"ok":"err");}).catch(function(e){toast(e.message,"err");}).then(function(){bp.disabled=false;bp.textContent="Preview";});};
+ var be=$("btnExec");if(be)be.onclick=function(){var m=$("liveMint").value.trim();csrfPost("/api/v4/live/execute",{token:m,idempotency_key:"ui-"+Date.now()}).then(function(r){$("liveExec").innerHTML='<pre class="json">'+esc(JSON.stringify(r,null,2))+'</pre>';toast("Execute: "+r.reason,"err");}).catch(function(e){toast(e.message,"err");});};
 }
 initTabs();loadAll();
 })();

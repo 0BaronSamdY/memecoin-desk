@@ -125,3 +125,8 @@ SQL migration 001_v4_foundation, Postgres decision persistence.
 - execution/live_gateway.py — preview/execute contracts, fail-closed, audit JSONL, emergency stop, idempotency, limits.
 - execute ALWAYS REJECTED live_disabled; private keys never accepted; no signing/sends.
 - API /live/status|preview|execute (admin+csrf). LIVE stays off until Sprint 6B + approval + 30d paper.
+
+
+# Live UI tab (DISABLED)
+- Live tab: DISABLED banner, status, Emergency Stop/Reset, read-only Preview (analyze->preview), Execute always REJECTED live_disabled.
+- API /live/stop, /live/reset_stop (admin+csrf).
