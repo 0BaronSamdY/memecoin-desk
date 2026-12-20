@@ -106,3 +106,9 @@ SQL migration 001_v4_foundation, Postgres decision persistence.
 - CSRF on legacy login/register forms via session token + context_processor + hidden input; POST validated.
 - Session cookies: HttpOnly, SameSite=Lax, Secure only when COOKIE_SECURE=true.
 - Backups: *.bak_sec2. Deferred Security-3: login rate-limit, users.json hash-algorithm audit.
+
+
+# API expansion (Scanner/Learning/Strategies)
+- GET /scanner/tokens, POST /scanner/run (admin+csrf+cooldown)
+- GET /learning/report, POST /learning/evaluate (admin+csrf)
+- GET /strategies, POST /strategies/backtest|approve|rollback (admin+csrf; approve/rollback manual)

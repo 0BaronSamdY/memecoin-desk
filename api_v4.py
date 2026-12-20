@@ -118,3 +118,139 @@ def csrf_token():
     if "v4_csrf" not in _sess:
         _sess["v4_csrf"] = _s.token_hex(16)
     return jsonify({"csrf_token": _sess["v4_csrf"]})
+
+
+_SCAN_COOLDOWN = 20.0
+_scan_last = 0.0
+
+def _require_csrf():
+    from flask import session as _sess
+    tok = request.headers.get("X-V4-CSRF", "")
+    if not tok or tok != _sess.get("v4_csrf"):
+        return _err("csrf token missing or invalid", 403)
+    return None
+
+@v4_bp.get("/scanner/tokens")
+@login_required
+def scanner_tokens():
+    if os.path.exists("scanner_last.json"):
+        try:
+            with open("scanner_last.json", encoding="utf-8") as fh:
+                return jsonify(json.load(fh))
+        except Exception:
+            pass
+    return jsonify({"generated_at": None, "results": []})
+
+@v4_bp.post("/scanner/run")
+@login_required
+def scanner_run():
+    if not _is_admin():
+        return _err("admin only", 403)
+    e = _require_csrf()
+    if e:
+        return e
+    global _scan_last
+    now = time.time()
+    if now - _scan_last < _SCAN_COOLDOWN:
+        return _err("scanner cooldown", 429)
+    _scan_last = now
+    data = request.get_json(silent=True) or {}
+    limit = max(1, min(10, int(data.get("limit", 5))))
+    minopp = float(data.get("min", 0))
+    from brain4 import smart_scanner
+    results = smart_scanner.scan(limit=limit, min_opportunity=minopp, pause=smart_scanner.SCAN_PAUSE)
+    ranked = smart_scanner.rank(results, minopp)
+    payload = {"generated_at": now, "results": [d.to_dict() for d in ranked]}
+    with open("scanner_last.json", "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, ensure_ascii=False, default=str)
+    return jsonify(payload)
+
+@v4_bp.get("/learning/report")
+@login_required
+def learning_report():
+    if os.path.exists("learning_report.json"):
+        try:
+            with open("learning_report.json", encoding="utf-8") as fh:
+                return jsonify(json.load(fh))
+        except Exception:
+            pass
+    return jsonify({"summary": None, "evaluations": [], "agent_reliability": {}})
+
+@v4_bp.post("/learning/evaluate")
+@login_required
+def learning_evaluate():
+    if not _is_admin():
+        return _err("admin only", 403)
+    e = _require_csrf()
+    if e:
+        return e
+    from learning import evaluate as ev
+    ev.main(["--horizon", "1", "--limit", "10"])
+    with open("learning_report.json", encoding="utf-8") as fh:
+        return jsonify(json.load(fh))
+
+@v4_bp.get("/strategies")
+@login_required
+def strategies_list():
+    from learning import strategy_store as store
+    return jsonify({"versions": store.list_versions(), "active": (store.get_active() or {}).get("version")})
+
+@v4_bp.post("/strategies/backtest")
+@login_required
+def strategies_backtest():
+    if not _is_admin():
+        return _err("admin only", 403)
+    e = _require_csrf()
+    if e:
+        return e
+    data = request.get_json(silent=True) or {}
+    ver = data.get("version")
+    from learning import strategy_store as store, backtest, collector
+    from brain4.decision_engine import LOG_PATH
+    cand = store.get(ver) if ver else None
+    if not cand:
+        return _err("unknown version", 404)
+    act = store.get_active()
+    evals = []
+    if os.path.exists("learning_report.json"):
+        try:
+            with open("learning_report.json", encoding="utf-8") as fh:
+                evals = json.load(fh).get("evaluations", [])
+        except Exception:
+            evals = []
+    decs = {d["decision_id"]: d for d in collector.load_jsonl(LOG_PATH)}
+    cs = backtest.stats(evals, decs, cand["weights"], cand["thresholds"])
+    ac = backtest.stats(evals, decs, act["weights"], act["thresholds"])
+    wf = backtest.walk_forward(evals, decs, cand["weights"], act["weights"], cand["thresholds"], act["thresholds"])
+    return jsonify({"candidate": cs, "active": ac, "walk_forward": wf,
+                    "overfit": backtest.overfit_flag(wf), "version": ver, "active_version": act["version"]})
+
+@v4_bp.post("/strategies/approve")
+@login_required
+def strategies_approve():
+    if not _is_admin():
+        return _err("admin only", 403)
+    e = _require_csrf()
+    if e:
+        return e
+    data = request.get_json(silent=True) or {}
+    from learning import strategy_store as store
+    try:
+        return jsonify(store.approve(data.get("version")))
+    except Exception as ex:
+        return _err(str(ex), 400)
+
+@v4_bp.post("/strategies/rollback")
+@login_required
+def strategies_rollback():
+    if not _is_admin():
+        return _err("admin only", 403)
+    e = _require_csrf()
+    if e:
+        return e
+    data = request.get_json(silent=True) or {}
+    from learning import strategy_store as store
+    try:
+        return jsonify(store.rollback(data.get("version")))
+    except Exception as ex:
+        return _err(str(ex), 400)
