@@ -102,12 +102,39 @@ def safe_load_state():
 _news_cache = {"data": [], "ts": 0}
 NEWS_TTL = 300
 
+_AUTH_HITS = {}
+def _auth_rate_ok(key, limit=8, window=60):
+    import time as _t
+    now = _t.time()
+    hits = [t for t in _AUTH_HITS.get(key, []) if now - t < window]
+    if len(hits) >= limit:
+        _AUTH_HITS[key] = hits
+        return False
+    hits.append(now)
+    _AUTH_HITS[key] = hits
+    return True
+
+from datetime import timedelta as _td
+app.config['PERMANENT_SESSION_LIFETIME'] = _td(hours=12)
+
+@app.before_request
+def _session_life():
+    from flask import session as _s
+    try:
+        if current_user.is_authenticated:
+            _s.permanent = True
+    except Exception:
+        pass
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
         from flask import session as _sess
         if request.form.get('csrf_token') != _sess.get('csrf'):
             flash("CSRF check failed")
+            return redirect(url_for('login'))
+        if not _auth_rate_ok('login:' + (request.remote_addr or '?') + ':' + request.form.get('username', '')):
+            flash("Слишком много попыток. Подожди минуту.")
             return redirect(url_for('login'))
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
@@ -125,6 +152,9 @@ def register():
         from flask import session as _sess
         if request.form.get('csrf_token') != _sess.get('csrf'):
             flash("CSRF check failed")
+            return redirect(url_for('register'))
+        if not _auth_rate_ok('reg:' + (request.remote_addr or '?'), limit=5):
+            flash("Слишком много регистраций. Подожди минуту.")
             return redirect(url_for('register'))
     if request.method == 'POST':
         username = request.form.get('username', '').strip()

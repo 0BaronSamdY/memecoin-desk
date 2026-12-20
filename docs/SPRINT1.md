@@ -112,3 +112,10 @@ SQL migration 001_v4_foundation, Postgres decision persistence.
 - GET /scanner/tokens, POST /scanner/run (admin+csrf+cooldown)
 - GET /learning/report, POST /learning/evaluate (admin+csrf)
 - GET /strategies, POST /strategies/backtest|approve|rollback (admin+csrf; approve/rollback manual)
+
+
+# Security 3
+- Login/register POST rate-limited per IP(+username): 8/min login, 5/min register.
+- Session lifetime 12h for authenticated users (before_request marks session permanent).
+- v4 blueprint unhandled-exception handler returns JSON 500 without traceback; HTTPException passthrough.
+- Hash audit test asserts users.json values are werkzeug hashes (skips if absent).

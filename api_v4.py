@@ -254,3 +254,11 @@ def strategies_rollback():
         return jsonify(store.rollback(data.get("version")))
     except Exception as ex:
         return _err(str(ex), 400)
+
+
+from werkzeug.exceptions import HTTPException as _HTTPException
+@v4_bp.errorhandler(Exception)
+def _v4_unhandled(e):
+    if isinstance(e, _HTTPException):
+        return e
+    return jsonify({"error": "internal error", "type": type(e).__name__}), 500
