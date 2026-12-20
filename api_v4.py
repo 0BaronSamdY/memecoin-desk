@@ -29,7 +29,7 @@ def _err(msg, code):
 @login_required
 def system_status():
     return jsonify({
-        "version": "v4.0-sprint2",
+        "version": "v4.0-sprint5",
         "trading_mode": FF.TRADING_MODE,
         "live_enabled": FF.LIVE_TRADING_ENABLED,
         "shadow": FF.V4_SHADOW_MODE,

@@ -2,7 +2,7 @@
 """Memecoin Desk — Flask server (Render + Termux compatible)."""
 import json, os, time, signal, subprocess, threading
 from flask import Flask, render_template, jsonify, request, redirect, url_for, flash
-from flask_login import (LoginManager, UserMixin, login_user, logout_user, current_user)
+from flask_login import (LoginManager, UserMixin, login_user, logout_user, current_user, login_required)
 from werkzeug.security import generate_password_hash, check_password_hash
 from memecoin_desk import equity, load, C
 from robot.monitor import monitor
@@ -430,6 +430,13 @@ def start_bot_in_background():
     t = threading.Thread(target=run_bot, daemon=True)
     t.start()
     print("✅ Бот запущен в потоке")
+
+
+@app.route('/brain')
+@login_required
+def brain_page():
+    from flask import send_from_directory
+    return send_from_directory('static', 'brain_v4.html')
 
 # --- Memecoin Desk v4.0 API (Sprint 1 B2, additive, feature-flagged) ---
 try:
