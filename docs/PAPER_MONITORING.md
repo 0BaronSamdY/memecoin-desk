@@ -21,3 +21,9 @@
 
 ## Exit to LIVE discussion
 - Only after 30 clean days + READINESS LIVE gate satisfied + explicit owner approval.
+
+
+## Tooling
+- Daily: `sh scripts/daily_monitor.sh` (paper runner + digest) or `python -m learning.digest`.
+- Weekly: `python -m learning.digest --weekly` (backtest + walk-forward + overfit flag).
+- Records: monitoring/daily_log.jsonl (one row per date), monitoring/*.log.
