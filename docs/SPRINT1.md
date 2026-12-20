@@ -119,3 +119,9 @@ SQL migration 001_v4_foundation, Postgres decision persistence.
 - Session lifetime 12h for authenticated users (before_request marks session permanent).
 - v4 blueprint unhandled-exception handler returns JSON 500 without traceback; HTTPException passthrough.
 - Hash audit test asserts users.json values are werkzeug hashes (skips if absent).
+
+
+# Sprint 6A — Live gateway architecture (HARD-DISABLED)
+- execution/live_gateway.py — preview/execute contracts, fail-closed, audit JSONL, emergency stop, idempotency, limits.
+- execute ALWAYS REJECTED live_disabled; private keys never accepted; no signing/sends.
+- API /live/status|preview|execute (admin+csrf). LIVE stays off until Sprint 6B + approval + 30d paper.

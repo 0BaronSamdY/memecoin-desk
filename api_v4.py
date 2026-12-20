@@ -262,3 +262,38 @@ def _v4_unhandled(e):
     if isinstance(e, _HTTPException):
         return e
     return jsonify({"error": "internal error", "type": type(e).__name__}), 500
+
+
+_live = None
+def _get_live():
+    global _live
+    if _live is None:
+        from execution.live_gateway import LiveGateway
+        _live = LiveGateway()
+    return _live
+
+@v4_bp.get("/live/status")
+@login_required
+def live_status():
+    return jsonify(_get_live().status())
+
+@v4_bp.post("/live/preview")
+@login_required
+def live_preview():
+    if not _is_admin():
+        return _err("admin only", 403)
+    e = _require_csrf()
+    if e:
+        return e
+    return jsonify(_get_live().preview(request.get_json(silent=True) or {}))
+
+@v4_bp.post("/live/execute")
+@login_required
+def live_execute():
+    if not _is_admin():
+        return _err("admin only", 403)
+    e = _require_csrf()
+    if e:
+        return e
+    data = request.get_json(silent=True) or {}
+    return jsonify(_get_live().execute(data, data.get("confirmation_token")))
