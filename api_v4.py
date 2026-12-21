@@ -318,3 +318,11 @@ def live_reset_stop():
     if e:
         return e
     return jsonify(_get_live().reset_stop())
+
+
+@v4_bp.get("/monitoring/daily")
+@login_required
+def monitoring_daily():
+    from learning import collector
+    rows = collector.load_jsonl(os.path.join("monitoring", "daily_log.jsonl"))
+    return jsonify({"count": len(rows), "rows": rows[-60:]})

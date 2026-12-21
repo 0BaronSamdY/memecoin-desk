@@ -27,3 +27,10 @@
 - Daily: `sh scripts/daily_monitor.sh` (paper runner + digest) or `python -m learning.digest`.
 - Weekly: `python -m learning.digest --weekly` (backtest + walk-forward + overfit flag).
 - Records: monitoring/daily_log.jsonl (one row per date), monitoring/*.log.
+
+
+## Autonomous training loop
+- `export V4_AUTONOMY=true` then `python -m brain4.autonomy [--interval 300] [--cycles N] [--once]`.
+- Loop: scan -> paper open -> refresh/TP/SL -> evaluate -> daily digest -> readiness check.
+- Stop: `touch autonomy.stop` or Ctrl+C. Logs: monitoring/autonomy.log.jsonl.
+- When readiness met writes live_readiness.json (READY_FOR_REVIEW). LIVE NEVER auto-enabled; requires Sprint 6B + explicit owner approval.

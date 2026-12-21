@@ -17,3 +17,5 @@ V4_DB_PERSIST = _env_bool("V4_DB_PERSIST", False)
 V4_RISK_ENGINE = _env_bool("V4_RISK_ENGINE", True)
 
 V4_PAPER_EXEC = _env_bool("V4_PAPER_EXEC", False)
+
+V4_AUTONOMY = _env_bool("V4_AUTONOMY", False)
