@@ -1,0 +1,34 @@
+name: autonomy
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: autonomy
+  cancel-in-progress: false
+jobs:
+  cycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/trading-brain-v4-foundation
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install requests
+      - name: autonomy cycle (PAPER only, LIVE never enabled)
+        env:
+          V4_AUTONOMY: "true"
+        run: python -m brain4.autonomy --once
+      - name: commit state back
+        run: |
+          git config user.name "autonomy-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add paper2_state.json paper2_trades.jsonl monitoring v4_decision_log.jsonl learning_report.json live_readiness.json strategy_versions.json 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "autonomy: state $(date -u +%FT%TZ)"
+          git push
