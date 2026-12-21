@@ -18,7 +18,7 @@
         "conf_strong": 0.6,
         "conf_buy": 0.45
       },
-      "status": "active",
+      "status": "superseded",
       "created_at": 1797680127.4725018,
       "note": "baseline",
       "parent": null
@@ -64,7 +64,7 @@
         "conf_strong": 0.6,
         "conf_buy": 0.45
       },
-      "status": "candidate",
+      "status": "active",
       "created_at": 1797680357.221504,
       "note": "boost momentum",
       "parent": "v4.0.1"
