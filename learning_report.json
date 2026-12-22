@@ -1,17 +1,45 @@
 {
-  "generated_at": 1797880009.1371155,
+  "generated_at": 1797901032.0884025,
   "horizon_sec": 3600.0,
-  "evaluations": [],
+  "evaluations": [
+    {
+      "position_id": "073359ab3fb54e09bb6f71d2020a5bc8",
+      "symbol": "Bonk",
+      "source": "PAPER",
+      "realized_pnl": 450369.98607057554,
+      "return_pct": 449246.86889832973,
+      "label": "WIN",
+      "kind": "buy",
+      "status": "BUY_CANDIDATE",
+      "strategy_version": "paper"
+    },
+    {
+      "position_id": "871f3dcd4c244befa90922d28f76852d",
+      "symbol": "mental",
+      "source": "PAPER",
+      "realized_pnl": -98.17966891274321,
+      "return_pct": -98.74752693020477,
+      "label": "FALSE_POSITIVE",
+      "kind": "buy",
+      "status": "BUY_CANDIDATE",
+      "strategy_version": "paper"
+    }
+  ],
   "summary": {
-    "total": 0,
-    "evaluated": 0,
-    "buy_evaluated": 0,
-    "wins": 0,
-    "false_positives": 0,
+    "total": 2,
+    "evaluated": 2,
+    "buy_evaluated": 2,
+    "wins": 1,
+    "false_positives": 1,
     "false_negatives": 0,
-    "win_rate": null,
-    "accuracy": null,
-    "by_strategy": {}
+    "win_rate": 0.5,
+    "accuracy": 0.5,
+    "by_strategy": {
+      "paper": {
+        "n": 2,
+        "wins": 1
+      }
+    }
   },
   "agent_reliability": {
     "scanner": {
