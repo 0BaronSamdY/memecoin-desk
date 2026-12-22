@@ -92,7 +92,9 @@ class PaperPortfolio:
         for pos in self.state["positions"].values():
             p = (prices or {}).get(pos["token"])
             if p:
-                pos["last_price"] = p
+                _e = pos.get("entry_exec") or 0
+                if isinstance(p, (int, float)) and p == p and p > 0 and (not _e or 0.02 <= p / _e <= 50):
+                    pos["last_price"] = p
         self.save()
     def close_position(self, pid, price, reason, ts=None):
         pos = self.state["positions"].get(pid)
@@ -101,8 +103,13 @@ class PaperPortfolio:
         entry = {"status": pos["status"], "qty": pos["qty"], "filled_notional": pos["filled_notional"],
                  "fees_paid": pos["fees_paid"]}
         x = simulate_exit(entry, price)
+        _e = pos.get("entry_exec") or 0
+        if not (isinstance(price, (int, float)) and price == price and price > 0) or (_e and not (0.02 <= price / _e <= 50)):
+            return {"ok": False, "reason": "bad_price_feed"}
         if x["status"] != "CLOSED":
             return {"ok": False, "reason": x.get("reason", "exit_rejected")}
+        if abs(x["realized_pnl"]) > pos["filled_notional"] * 10:
+            return {"ok": False, "reason": "pnl_out_of_bounds"}
         self.state["cash"] += x["net_proceeds"]
         self.state["realized_pnl"] += x["realized_pnl"]
         self._roll_day()
@@ -118,6 +125,9 @@ class PaperPortfolio:
         for pid, pos in list(self.state["positions"].items()):
             p = (prices or {}).get(pos["token"]) or pos.get("last_price")
             if not p:
+                continue
+            _e = pos.get("entry_exec") or 0
+            if not (isinstance(p, (int, float)) and p == p and p > 0) or (_e and not (0.02 <= p / _e <= 50)):
                 continue
             if p >= pos["tp"]:
                 closed.append(self.close_position(pid, p, "take_profit"))
