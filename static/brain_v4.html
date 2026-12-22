@@ -223,6 +223,7 @@ footer{max-width:1120px;margin:0 auto;padding:0 14px 30px;color:var(--txt3);font
     </section>
   
     <section id="tab-monitor" class="tab" role="tabpanel" hidden>
+      <div class="card pad"><h2>Сейчас (live)</h2><div id="monNow"></div></div>
       <div class="card pad"><h2>Мониторинг · 30-day PAPER</h2><div id="monStats"></div>
         <div id="monChart" style="margin-top:10px"></div>
         <div id="monRel" style="margin-top:8px"></div>
@@ -339,7 +340,7 @@ $("fMin").addEventListener("input",function(){S.cfg.min=+this.value;$("minVal").
 $("dClose").onclick=closeDrawer;$("scrim").onclick=closeDrawer;document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeDrawer();openSide(false);}});
 
 function csrfPost(u,b){return api("/api/v4/csrf-token").then(function(t){return api(u,{method:"POST",headers:{"Content-Type":"application/json","X-V4-CSRF":t.csrf_token},body:JSON.stringify(b||{})});});}
-function loadExtra(){return Promise.all([api("/api/v4/scanner/tokens").catch(function(){return {results:[]};}),api("/api/v4/learning/report").catch(function(){return null;}),api("/api/v4/strategies").catch(function(){return null;}),api("/api/v4/live/status").catch(function(){return null;}),api("/api/v4/monitoring/daily").catch(function(){return null;})]).then(function(r){S.scan=r[0]||{results:[]};S.lab={report:r[1],strategies:r[2]};S.live=r[3];S.mon=r[4];});}
+function loadExtra(){return Promise.all([api("/api/v4/scanner/tokens").catch(function(){return {results:[]};}),api("/api/v4/learning/report").catch(function(){return null;}),api("/api/v4/strategies").catch(function(){return null;}),api("/api/v4/live/status").catch(function(){return null;}),api("/api/v4/monitoring/daily").catch(function(){return null;}),api("/api/v4/paper/summary").catch(function(){return null;})]).then(function(r){S.scan=r[0]||{results:[]};S.lab={report:r[1],strategies:r[2]};S.live=r[3];S.mon=r[4];S.now=r[5];});}
 function renderScan(){var box=$("scanList");if(!box)return;var res=(S.scan&&S.scan.results)||[];
  $("scanMeta").textContent=(S.scan&&S.scan.generated_at)?("последний скан: "+fmtT(S.scan.generated_at)):"скан ещё не запускался";
  if(!res.length){box.innerHTML='<div class="empty">Нет кандидатов. Нажми «Запустить скан».</div>';}
@@ -371,7 +372,7 @@ function renderLive(){var st=S.live;var box=$("liveStats");if(!box)return;
  var be=$("btnExec");if(be)be.onclick=function(){var m=$("liveMint").value.trim();csrfPost("/api/v4/live/execute",{token:m,idempotency_key:"ui-"+Date.now()}).then(function(r){$("liveExec").innerHTML='<pre class="json">'+esc(JSON.stringify(r,null,2))+'</pre>';toast("Execute: "+r.reason,"err");}).catch(function(e){toast(e.message,"err");});};
 }
 
-function renderMon(){var box=$("monStats");if(!box)return;var rows=(S.mon&&S.mon.rows)||[];
+function renderMon(){var nw=$("monNow");if(nw){var n=S.now;if(n){nw.innerHTML='<div class="stats">'+[["equity",n.equity==null?"—":Number(n.equity).toFixed(2)],["cash",n.cash==null?"—":Number(n.cash).toFixed(2)],["open",n.open_positions],["unreal",n.unrealized_pnl==null?"—":Number(n.unrealized_pnl).toFixed(2)],["real",n.realized_pnl==null?"—":Number(n.realized_pnl).toFixed(2)],["maxDD%",n.max_drawdown_pct==null?"—":n.max_drawdown_pct]].map(function(x){return '<div class="stat"><b>'+esc(x[1])+'</b><span>'+x[0]+'</span></div>';}).join("")+'</div>';}else{nw.innerHTML='<div class="empty">нет текущего состояния</div>';}}var box=$("monStats");if(!box)return;var rows=(S.mon&&S.mon.rows)||[];
  if(!rows.length){box.innerHTML='<div class="empty">Нет daily-записей. Запусти: sh scripts/daily_monitor.sh</div>';$("monChart").innerHTML="";$("monRows").innerHTML="";$("monRel").innerHTML="";return;}
  var first=rows[0],last=rows[rows.length-1];
  var p0=first.paper||{},p1=last.paper||{};

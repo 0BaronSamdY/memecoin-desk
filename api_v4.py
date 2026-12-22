@@ -326,3 +326,10 @@ def monitoring_daily():
     from learning import collector
     rows = collector.load_jsonl(os.path.join("monitoring", "daily_log.jsonl"))
     return jsonify({"count": len(rows), "rows": rows[-60:]})
+
+
+@v4_bp.get("/paper/summary")
+@login_required
+def paper_summary():
+    from execution.paper_portfolio import PaperPortfolio
+    return jsonify(PaperPortfolio().summary())
