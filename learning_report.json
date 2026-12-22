@@ -1,17 +1,34 @@
 {
-  "generated_at": 1797952539.8757613,
+  "generated_at": 1797973146.7064304,
   "horizon_sec": 3600.0,
-  "evaluations": [],
+  "evaluations": [
+    {
+      "position_id": "a8fa0011739740d7864044efdc62b88b",
+      "symbol": "L2E",
+      "source": "PAPER",
+      "realized_pnl": -387.1506320374697,
+      "return_pct": -74.71738430253285,
+      "label": "FALSE_POSITIVE",
+      "kind": "buy",
+      "status": "BUY_CANDIDATE",
+      "strategy_version": "paper"
+    }
+  ],
   "summary": {
-    "total": 0,
-    "evaluated": 0,
-    "buy_evaluated": 0,
+    "total": 1,
+    "evaluated": 1,
+    "buy_evaluated": 1,
     "wins": 0,
-    "false_positives": 0,
+    "false_positives": 1,
     "false_negatives": 0,
-    "win_rate": null,
-    "accuracy": null,
-    "by_strategy": {}
+    "win_rate": 0.0,
+    "accuracy": 0.0,
+    "by_strategy": {
+      "paper": {
+        "n": 1,
+        "wins": 0
+      }
+    }
   },
   "agent_reliability": {
     "scanner": {
