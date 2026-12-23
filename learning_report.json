@@ -1,5 +1,5 @@
 {
-  "generated_at": 1797988468.0370042,
+  "generated_at": 1798011673.8418922,
   "horizon_sec": 3600.0,
   "evaluations": [],
   "summary": {
@@ -15,14 +15,14 @@
   },
   "agent_reliability": {
     "scanner": {
-      "OK": 2,
+      "OK": 3,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 1
+      "INSUFFICIENT_DATA": 0
     },
     "liquidity": {
-      "OK": 2,
+      "OK": 3,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 1
+      "INSUFFICIENT_DATA": 0
     },
     "market": {
       "OK": 3,
@@ -30,9 +30,9 @@
       "INSUFFICIENT_DATA": 0
     },
     "momentum": {
-      "OK": 2,
+      "OK": 3,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 1
+      "INSUFFICIENT_DATA": 0
     },
     "portfolio": {
       "OK": 0,
