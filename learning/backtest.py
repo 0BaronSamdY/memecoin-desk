@@ -28,7 +28,7 @@ def stats(evals, decisions_by_id, weights, thresholds):
     exp = (sum(rets) / len(rets)) if rets else 0.0
     eq = 100.0; peak = 100.0; mdd = 0.0
     for r in rets:
-        eq *= (1 + r / 100.0); peak = max(peak, eq)
+        eq *= (1 + (r / 100.0) * 0.1); peak = max(peak, eq)  # 10% position sizing, matches paper
         if peak > 0:
             mdd = max(mdd, (peak - eq) / peak * 100.0)
     return {"taken": len(taken), "wins": len(wins), "losses": len(losses),

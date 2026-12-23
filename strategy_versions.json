@@ -18,7 +18,7 @@
         "conf_strong": 0.6,
         "conf_buy": 0.45
       },
-      "status": "active",
+      "status": "superseded",
       "created_at": 1797680127.4725018,
       "note": "baseline",
       "parent": null
@@ -67,6 +67,29 @@
       "status": "superseded",
       "created_at": 1797680357.221504,
       "note": "boost momentum",
+      "parent": "v4.0.1"
+    },
+    {
+      "version": "v4.0.4",
+      "weights": {
+        "momentum": 9.52,
+        "volume": 14.29,
+        "liquidity": 28.57,
+        "market_trend": 14.29,
+        "holder_distribution": 9.52,
+        "whale_activity": 9.52,
+        "token_safety": 14.29
+      },
+      "thresholds": {
+        "strong": 75,
+        "buy": 70,
+        "watch": 40,
+        "conf_strong": 0.6,
+        "conf_buy": 0.45
+      },
+      "status": "active",
+      "created_at": 1798057741.606511,
+      "note": "anti-chase: safety/liquidity up, momentum down, buy>=70",
       "parent": "v4.0.1"
     }
   ]
