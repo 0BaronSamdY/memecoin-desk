@@ -1,28 +1,45 @@
 {
-  "generated_at": 1798040133.5245204,
+  "generated_at": 1798056739.0389676,
   "horizon_sec": 3600.0,
-  "evaluations": [],
+  "evaluations": [
+    {
+      "position_id": "c512724cbd054a6faeb8e6d2fa56a4cf",
+      "symbol": "Pumpscroller",
+      "source": "PAPER",
+      "realized_pnl": -400.8753361148149,
+      "return_pct": -86.90390850113285,
+      "label": "FALSE_POSITIVE",
+      "kind": "buy",
+      "status": "BUY_CANDIDATE",
+      "strategy_version": "paper"
+    }
+  ],
   "summary": {
-    "total": 0,
-    "evaluated": 0,
-    "buy_evaluated": 0,
+    "total": 1,
+    "evaluated": 1,
+    "buy_evaluated": 1,
     "wins": 0,
-    "false_positives": 0,
+    "false_positives": 1,
     "false_negatives": 0,
-    "win_rate": null,
-    "accuracy": null,
-    "by_strategy": {}
+    "win_rate": 0.0,
+    "accuracy": 0.0,
+    "by_strategy": {
+      "paper": {
+        "n": 1,
+        "wins": 0
+      }
+    }
   },
   "agent_reliability": {
     "scanner": {
-      "OK": 2,
+      "OK": 3,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 1
+      "INSUFFICIENT_DATA": 0
     },
     "liquidity": {
-      "OK": 2,
+      "OK": 3,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 1
+      "INSUFFICIENT_DATA": 0
     },
     "market": {
       "OK": 3,
@@ -30,9 +47,9 @@
       "INSUFFICIENT_DATA": 0
     },
     "momentum": {
-      "OK": 2,
+      "OK": 3,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 1
+      "INSUFFICIENT_DATA": 0
     },
     "portfolio": {
       "OK": 0,
