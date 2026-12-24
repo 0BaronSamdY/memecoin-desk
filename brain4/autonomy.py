@@ -26,7 +26,7 @@ def readiness(daily_rows, report):
     }
     return {"met": all(checks.values()), "checks": checks, "days": days}
 
-def cycle(scan_fn=None, portfolio=None, refresh_fn=None, evaluate_fn=None, digest_fn=None, limit=3):
+def cycle(scan_fn=None, portfolio=None, refresh_fn=None, evaluate_fn=None, digest_fn=None, limit=8):
     from brain4 import smart_scanner
     from execution import paper_runner
     from execution.paper_portfolio import PaperPortfolio
@@ -57,7 +57,7 @@ def cycle(scan_fn=None, portfolio=None, refresh_fn=None, evaluate_fn=None, diges
     except Exception as e:
         out["errors"].append("refresh:%s" % e)
     try:
-        (evaluate_fn or (lambda: ev.main(["--horizon", "1", "--limit", "20"])))()
+        (evaluate_fn or (lambda: ev.main(["--horizon", "12", "--limit", "20"])))()
     except Exception as e:
         out["errors"].append("eval:%s" % e)
     try:
