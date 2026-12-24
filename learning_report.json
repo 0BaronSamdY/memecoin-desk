@@ -1,45 +1,17 @@
 {
-  "generated_at": 1798060053.720492,
+  "generated_at": 1798076528.7849343,
   "horizon_sec": 3600.0,
-  "evaluations": [
-    {
-      "position_id": "97439ecc880740d5bfed1b5e946005c4",
-      "symbol": "Ollie",
-      "source": "PAPER",
-      "realized_pnl": -297.99717324898415,
-      "return_pct": -63.27402680730307,
-      "label": "FALSE_POSITIVE",
-      "kind": "buy",
-      "status": "BUY_CANDIDATE",
-      "strategy_version": "paper"
-    },
-    {
-      "position_id": "99b6236fbdd948cf9e1b9dec2590bd2b",
-      "symbol": "Ladder",
-      "source": "PAPER",
-      "realized_pnl": 82.49989953034938,
-      "return_pct": 34.81349730823478,
-      "label": "WIN",
-      "kind": "buy",
-      "status": "BUY_CANDIDATE",
-      "strategy_version": "paper"
-    }
-  ],
+  "evaluations": [],
   "summary": {
-    "total": 2,
-    "evaluated": 2,
-    "buy_evaluated": 2,
-    "wins": 1,
-    "false_positives": 1,
+    "total": 0,
+    "evaluated": 0,
+    "buy_evaluated": 0,
+    "wins": 0,
+    "false_positives": 0,
     "false_negatives": 0,
-    "win_rate": 0.5,
-    "accuracy": 0.5,
-    "by_strategy": {
-      "paper": {
-        "n": 2,
-        "wins": 1
-      }
-    }
+    "win_rate": null,
+    "accuracy": null,
+    "by_strategy": {}
   },
   "agent_reliability": {
     "scanner": {
