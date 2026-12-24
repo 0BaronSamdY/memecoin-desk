@@ -1,58 +1,75 @@
 {
-  "generated_at": 1798100756.4743054,
-  "horizon_sec": 3600.0,
-  "evaluations": [],
+  "generated_at": 1798127517.217552,
+  "horizon_sec": 43200.0,
+  "evaluations": [
+    {
+      "position_id": "96e485b30ede42bdb4579430982b62dc",
+      "symbol": "SA",
+      "source": "PAPER",
+      "realized_pnl": -418.170418573523,
+      "return_pct": -78.35701224899361,
+      "label": "FALSE_POSITIVE",
+      "kind": "buy",
+      "status": "BUY_CANDIDATE",
+      "strategy_version": "paper"
+    }
+  ],
   "summary": {
-    "total": 0,
-    "evaluated": 0,
-    "buy_evaluated": 0,
+    "total": 1,
+    "evaluated": 1,
+    "buy_evaluated": 1,
     "wins": 0,
-    "false_positives": 0,
+    "false_positives": 1,
     "false_negatives": 0,
-    "win_rate": null,
-    "accuracy": null,
-    "by_strategy": {}
+    "win_rate": 0.0,
+    "accuracy": 0.0,
+    "by_strategy": {
+      "paper": {
+        "n": 1,
+        "wins": 0
+      }
+    }
   },
   "agent_reliability": {
     "scanner": {
-      "OK": 3,
+      "OK": 8,
       "ERROR": 0,
       "INSUFFICIENT_DATA": 0
     },
     "liquidity": {
-      "OK": 3,
+      "OK": 8,
       "ERROR": 0,
       "INSUFFICIENT_DATA": 0
     },
     "market": {
-      "OK": 3,
+      "OK": 8,
       "ERROR": 0,
       "INSUFFICIENT_DATA": 0
     },
     "momentum": {
-      "OK": 3,
+      "OK": 8,
       "ERROR": 0,
       "INSUFFICIENT_DATA": 0
     },
     "portfolio": {
       "OK": 0,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 3
+      "INSUFFICIENT_DATA": 8
     },
     "safety": {
-      "OK": 3,
+      "OK": 8,
       "ERROR": 0,
       "INSUFFICIENT_DATA": 0
     },
     "strategy": {
       "OK": 0,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 3
+      "INSUFFICIENT_DATA": 8
     },
     "whale": {
       "OK": 0,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 3
+      "INSUFFICIENT_DATA": 8
     }
   }
 }
