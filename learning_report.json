@@ -1,45 +1,56 @@
 {
-  "generated_at": 1798127517.217552,
+  "generated_at": 1798146364.733496,
   "horizon_sec": 43200.0,
   "evaluations": [
     {
-      "position_id": "96e485b30ede42bdb4579430982b62dc",
-      "symbol": "SA",
+      "position_id": "49d1a87ee1074a8e87a4d190be1960de",
+      "symbol": "SantaHat",
       "source": "PAPER",
-      "realized_pnl": -418.170418573523,
-      "return_pct": -78.35701224899361,
+      "realized_pnl": -323.90165357553497,
+      "return_pct": -97.915793493065,
       "label": "FALSE_POSITIVE",
+      "kind": "buy",
+      "status": "BUY_CANDIDATE",
+      "strategy_version": "paper"
+    },
+    {
+      "position_id": "e33639888e744244b8e019fc9b36a32e",
+      "symbol": "KEKIUS",
+      "source": "PAPER",
+      "realized_pnl": 966.0842550176635,
+      "return_pct": 64.15859569327299,
+      "label": "WIN",
       "kind": "buy",
       "status": "BUY_CANDIDATE",
       "strategy_version": "paper"
     }
   ],
   "summary": {
-    "total": 1,
-    "evaluated": 1,
-    "buy_evaluated": 1,
-    "wins": 0,
+    "total": 2,
+    "evaluated": 2,
+    "buy_evaluated": 2,
+    "wins": 1,
     "false_positives": 1,
     "false_negatives": 0,
-    "win_rate": 0.0,
-    "accuracy": 0.0,
+    "win_rate": 0.5,
+    "accuracy": 0.5,
     "by_strategy": {
       "paper": {
-        "n": 1,
-        "wins": 0
+        "n": 2,
+        "wins": 1
       }
     }
   },
   "agent_reliability": {
     "scanner": {
-      "OK": 8,
+      "OK": 7,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 0
+      "INSUFFICIENT_DATA": 1
     },
     "liquidity": {
-      "OK": 8,
+      "OK": 7,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 0
+      "INSUFFICIENT_DATA": 1
     },
     "market": {
       "OK": 8,
@@ -47,9 +58,9 @@
       "INSUFFICIENT_DATA": 0
     },
     "momentum": {
-      "OK": 8,
+      "OK": 7,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 0
+      "INSUFFICIENT_DATA": 1
     },
     "portfolio": {
       "OK": 0,
