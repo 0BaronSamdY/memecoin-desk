@@ -1,13 +1,13 @@
 {
-  "generated_at": 1798188136.4185472,
+  "generated_at": 1798215537.014133,
   "horizon_sec": 43200.0,
   "evaluations": [
     {
-      "position_id": "5fa03a18c82f4fe7b38145442eead968",
-      "symbol": "PS5",
+      "position_id": "c0bb9d4347aa474386700cc2f9c1b144",
+      "symbol": "KEKMAS",
       "source": "PAPER",
-      "realized_pnl": -254.38792357798346,
-      "return_pct": -97.12199107013039,
+      "realized_pnl": -335.3340058314901,
+      "return_pct": -37.018500235826615,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "status": "BUY_CANDIDATE",
