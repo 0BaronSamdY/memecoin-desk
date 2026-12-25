@@ -1,13 +1,13 @@
 {
-  "generated_at": 1798162532.5054004,
+  "generated_at": 1798188136.4185472,
   "horizon_sec": 43200.0,
   "evaluations": [
     {
-      "position_id": "8a634c7206404a85856ade3d582f9a97",
-      "symbol": "eˣball",
+      "position_id": "5fa03a18c82f4fe7b38145442eead968",
+      "symbol": "PS5",
       "source": "PAPER",
-      "realized_pnl": -402.73536163799884,
-      "return_pct": -84.76168005747117,
+      "realized_pnl": -254.38792357798346,
+      "return_pct": -97.12199107013039,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "status": "BUY_CANDIDATE",
@@ -32,14 +32,14 @@
   },
   "agent_reliability": {
     "scanner": {
-      "OK": 7,
+      "OK": 8,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 1
+      "INSUFFICIENT_DATA": 0
     },
     "liquidity": {
-      "OK": 7,
+      "OK": 8,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 1
+      "INSUFFICIENT_DATA": 0
     },
     "market": {
       "OK": 8,
@@ -47,9 +47,9 @@
       "INSUFFICIENT_DATA": 0
     },
     "momentum": {
-      "OK": 7,
+      "OK": 8,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 1
+      "INSUFFICIENT_DATA": 0
     },
     "portfolio": {
       "OK": 0,
