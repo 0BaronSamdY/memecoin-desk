@@ -1,45 +1,28 @@
 {
-  "generated_at": 1798215537.014133,
+  "generated_at": 1798234056.7236516,
   "horizon_sec": 43200.0,
-  "evaluations": [
-    {
-      "position_id": "c0bb9d4347aa474386700cc2f9c1b144",
-      "symbol": "KEKMAS",
-      "source": "PAPER",
-      "realized_pnl": -335.3340058314901,
-      "return_pct": -37.018500235826615,
-      "label": "FALSE_POSITIVE",
-      "kind": "buy",
-      "status": "BUY_CANDIDATE",
-      "strategy_version": "paper"
-    }
-  ],
+  "evaluations": [],
   "summary": {
-    "total": 1,
-    "evaluated": 1,
-    "buy_evaluated": 1,
+    "total": 0,
+    "evaluated": 0,
+    "buy_evaluated": 0,
     "wins": 0,
-    "false_positives": 1,
+    "false_positives": 0,
     "false_negatives": 0,
-    "win_rate": 0.0,
-    "accuracy": 0.0,
-    "by_strategy": {
-      "paper": {
-        "n": 1,
-        "wins": 0
-      }
-    }
+    "win_rate": null,
+    "accuracy": null,
+    "by_strategy": {}
   },
   "agent_reliability": {
     "scanner": {
-      "OK": 8,
+      "OK": 7,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 0
+      "INSUFFICIENT_DATA": 1
     },
     "liquidity": {
-      "OK": 8,
+      "OK": 7,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 0
+      "INSUFFICIENT_DATA": 1
     },
     "market": {
       "OK": 8,
@@ -47,9 +30,9 @@
       "INSUFFICIENT_DATA": 0
     },
     "momentum": {
-      "OK": 8,
+      "OK": 7,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 0
+      "INSUFFICIENT_DATA": 1
     },
     "portfolio": {
       "OK": 0,
@@ -57,8 +40,8 @@
       "INSUFFICIENT_DATA": 8
     },
     "safety": {
-      "OK": 8,
-      "ERROR": 0,
+      "OK": 7,
+      "ERROR": 1,
       "INSUFFICIENT_DATA": 0
     },
     "strategy": {
