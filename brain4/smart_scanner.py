@@ -55,6 +55,9 @@ def scan(limit=10, min_opportunity=0.0, discover_fn=None, engine=None, pause=0.0
             d = eng.analyze(mint)
         except Exception:
             continue
+        if _quality_block(d):
+            d.risk_gate = "BLOCK"
+            d.decision = "REJECT"
         out.append(d)
         if pause:
             time.sleep(pause)
@@ -65,6 +68,27 @@ def _scanner_scores(decision):
         if f.get("agent") == "scanner":
             return f.get("scores") or {}
     return {}
+
+
+MIN_LIQ_USD = 50000.0
+MAX_PUMP_H1 = 30.0
+MIN_AGE_H = 24.0
+
+def _quality_block(d):
+    sc = _scanner_scores(d)
+    liq = _num(sc.get("liquidity_usd", sc.get("liquidity")), None)
+    if liq is not None and liq < MIN_LIQ_USD:
+        return "low_liquidity"
+    pump = _num(sc.get("price_change_h1", sc.get("h1_change", sc.get("change_h1"))), None)
+    if pump is not None and pump > MAX_PUMP_H1:
+        return "chasing_pump"
+    age = _num(sc.get("age_hours", sc.get("pair_age_hours", sc.get("age_h"))), None)
+    if age is not None and age < MIN_AGE_H:
+        return "too_young"
+    for f in (d.agent_findings or []):
+        if f.get("agent") == "safety" and f.get("status") not in ("OK", None):
+            return "safety_not_ok"
+    return None
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
