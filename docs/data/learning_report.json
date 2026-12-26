@@ -1,5 +1,5 @@
 {
-  "generated_at": 1798303964.884132,
+  "generated_at": 1798307833.9808273,
   "horizon_sec": 43200.0,
   "evaluations": [
     {
@@ -10,8 +10,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 1.949e-06,
-      "price_now": 1.944e-06,
-      "forward_return_pct": -0.2565418163160571,
+      "price_now": 1.941e-06,
+      "forward_return_pct": -0.41046690610568265,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -24,8 +24,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 1.939e-06,
-      "price_now": 1.944e-06,
-      "forward_return_pct": 0.2578648788035045,
+      "price_now": 1.941e-06,
+      "forward_return_pct": 0.10314595152141053,
       "label": "NEUTRAL",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -38,8 +38,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 2.052e-06,
-      "price_now": 1.944e-06,
-      "forward_return_pct": -5.263157894736845,
+      "price_now": 1.941e-06,
+      "forward_return_pct": -5.409356725146193,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -52,8 +52,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 2.056e-06,
-      "price_now": 1.944e-06,
-      "forward_return_pct": -5.44747081712062,
+      "price_now": 1.941e-06,
+      "forward_return_pct": -5.59338521400777,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -66,8 +66,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 2.058e-06,
-      "price_now": 1.944e-06,
-      "forward_return_pct": -5.539358600583095,
+      "price_now": 1.941e-06,
+      "forward_return_pct": -5.685131195335272,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -108,8 +108,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 0.0001923,
-      "price_now": 3.834e-05,
-      "forward_return_pct": -80.06240249609985,
+      "price_now": 3.226e-05,
+      "forward_return_pct": -83.2241289651586,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -136,8 +136,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 2.05e-06,
-      "price_now": 1.944e-06,
-      "forward_return_pct": -5.17073170731707,
+      "price_now": 1.941e-06,
+      "forward_return_pct": -5.317073170731694,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -150,8 +150,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 0.1214,
-      "price_now": 0.1124,
-      "forward_return_pct": -7.413509060955514,
+      "price_now": 0.1125,
+      "forward_return_pct": -7.3311367380560055,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -164,8 +164,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 0.02532,
-      "price_now": 0.02311,
-      "forward_return_pct": -8.72827804107425,
+      "price_now": 0.02279,
+      "forward_return_pct": -9.992101105845173,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -178,8 +178,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 2.049e-06,
-      "price_now": 1.944e-06,
-      "forward_return_pct": -5.124450951683761,
+      "price_now": 1.941e-06,
+      "forward_return_pct": -5.270863836017573,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -206,8 +206,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 1.32,
-      "price_now": 7.585e-06,
-      "forward_return_pct": -99.99942537878788,
+      "price_now": 7.587e-06,
+      "forward_return_pct": -99.99942522727272,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -220,8 +220,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 5.688e-05,
-      "price_now": 3.628e-06,
-      "forward_return_pct": -93.62165963431787,
+      "price_now": 3.633e-06,
+      "forward_return_pct": -93.61286919831224,
       "label": "NEUTRAL",
       "kind": "other",
       "strategy_version": "shadow-v4.0.1"
@@ -248,8 +248,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 2.011e-06,
-      "price_now": 1.944e-06,
-      "forward_return_pct": -3.3316757831924395,
+      "price_now": 1.941e-06,
+      "forward_return_pct": -3.480855295872688,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -290,8 +290,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 1.32,
-      "price_now": 7.585e-06,
-      "forward_return_pct": -99.99942537878788,
+      "price_now": 7.587e-06,
+      "forward_return_pct": -99.99942522727272,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -304,8 +304,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 7.995e-05,
-      "price_now": 3.628e-06,
-      "forward_return_pct": -95.46216385240776,
+      "price_now": 3.633e-06,
+      "forward_return_pct": -95.45590994371483,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -332,8 +332,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 2.015e-06,
-      "price_now": 1.944e-06,
-      "forward_return_pct": -3.5235732009925678,
+      "price_now": 1.941e-06,
+      "forward_return_pct": -3.672456575682385,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -388,8 +388,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 6.442e-05,
-      "price_now": 8.217e-06,
-      "forward_return_pct": -87.2446445203353,
+      "price_now": 7.793e-06,
+      "forward_return_pct": -87.90282520956225,
       "label": "NEUTRAL",
       "kind": "other",
       "strategy_version": "shadow-v4.0.1"
@@ -402,8 +402,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 1.914e-06,
-      "price_now": 1.944e-06,
-      "forward_return_pct": 1.5673981191222641,
+      "price_now": 1.941e-06,
+      "forward_return_pct": 1.410658307210049,
       "label": "NEUTRAL",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -416,9 +416,9 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 0.02305,
-      "price_now": 0.02311,
-      "forward_return_pct": 0.2603036876355642,
-      "label": "NEUTRAL",
+      "price_now": 0.02279,
+      "forward_return_pct": -1.1279826464208234,
+      "label": "FALSE_POSITIVE",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
     },
@@ -458,8 +458,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 0.0001109,
-      "price_now": 4.658e-06,
-      "forward_return_pct": -95.79981965734898,
+      "price_now": 4.996e-06,
+      "forward_return_pct": -95.49504057709647,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -472,8 +472,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 1.252e-05,
-      "price_now": 4.658e-06,
-      "forward_return_pct": -62.795527156549525,
+      "price_now": 4.996e-06,
+      "forward_return_pct": -60.09584664536741,
       "label": "CORRECT_REJECT",
       "kind": "reject",
       "strategy_version": "shadow-v4.0.1"
@@ -486,8 +486,8 @@
       "source": "SHADOW",
       "horizon_sec": 43200.0,
       "price_at": 0.02373,
-      "price_now": 0.02311,
-      "forward_return_pct": -2.6127265065318266,
+      "price_now": 0.02279,
+      "forward_return_pct": -3.961230509903076,
       "label": "FALSE_POSITIVE",
       "kind": "buy",
       "strategy_version": "shadow-v4.0.1"
@@ -509,7 +509,7 @@
     "evaluated": 28,
     "buy_evaluated": 20,
     "wins": 0,
-    "false_positives": 17,
+    "false_positives": 18,
     "false_negatives": 0,
     "win_rate": 0.0,
     "accuracy": 0.143,
@@ -526,44 +526,44 @@
   },
   "agent_reliability": {
     "safety": {
-      "OK": 48,
+      "OK": 56,
       "ERROR": 0,
       "INSUFFICIENT_DATA": 0
     },
     "scanner": {
-      "OK": 47,
+      "OK": 55,
       "ERROR": 0,
       "INSUFFICIENT_DATA": 1
     },
     "liquidity": {
-      "OK": 46,
+      "OK": 54,
       "ERROR": 0,
       "INSUFFICIENT_DATA": 1
     },
     "market": {
-      "OK": 47,
+      "OK": 55,
       "ERROR": 0,
       "INSUFFICIENT_DATA": 0
     },
     "momentum": {
-      "OK": 46,
+      "OK": 54,
       "ERROR": 0,
       "INSUFFICIENT_DATA": 1
     },
     "portfolio": {
       "OK": 36,
-      "ERROR": 10,
+      "ERROR": 18,
       "INSUFFICIENT_DATA": 1
     },
     "strategy": {
       "OK": 0,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 47
+      "INSUFFICIENT_DATA": 55
     },
     "whale": {
       "OK": 0,
       "ERROR": 0,
-      "INSUFFICIENT_DATA": 47
+      "INSUFFICIENT_DATA": 55
     }
   }
 }
