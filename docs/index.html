@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="aurora">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memecoin Desk · Trading Brain v4 · Live Monitor</title>
+<style>
+:root{
+  --bg0:#070b18;--bg1:#0b1226;--surf:#101a36;--surf2:#16224a;--line:#24336b;
+  --ink:#eaf2ff;--muted:#8fa3d9;
+  --teal:#19e3c2;--violet:#8b5cf6;--magenta:#ff4fd8;--blue:#38bdf8;
+  --green:#34f5a1;--amber:#ffb020;--red:#ff5470;--sky:#7dd3fc;
+  --nav-h:64px;--dock-h:auto;
+}
+[data-theme="midnight"]{--bg0:#04060f;--bg1:#070c1c;--surf:#0b1226;--surf2:#101a3a;--line:#1c2a55;--teal:#38bdf8;--violet:#6366f1;--magenta:#a78bfa;--blue:#38bdf8;}
+[data-theme="ember"]{--bg0:#120708;--bg1:#1a0b10;--surf:#241016;--surf2:#2e161d;--line:#4a2430;--teal:#ffb020;--violet:#ff5470;--magenta:#ff4fd8;--blue:#ff8a4c;}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg0);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--bg1)}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--teal),var(--violet));border-radius:8px;border:2px solid var(--bg1)}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(var(--magenta),var(--violet))}
+.bg{position:fixed;inset:0;z-index:-3;background:
+  radial-gradient(1200px 600px at 80% -10%,color-mix(in srgb,var(--violet) 22%,transparent),transparent 60%),
+  radial-gradient(900px 500px at 10% 110%,color-mix(in srgb,var(--teal) 16%,transparent),transparent 60%),
+  linear-gradient(160deg,var(--bg0),var(--bg1) 55%,var(--bg0))}
+.bg-aurora{position:fixed;inset:-20%;z-index:-2;opacity:.5;filter:blur(60px);
+  background:conic-gradient(from 0deg at 50% 50%,var(--teal),var(--blue),var(--violet),var(--magenta),var(--teal));
+  animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bg-grain{position:fixed;inset:0;z-index:-1;opacity:.06;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+header{position:fixed;top:0;left:0;right:0;height:var(--nav-h);z-index:50;display:flex;align-items:center;gap:14px;
+  padding:0 18px;background:color-mix(in srgb,var(--bg0) 82%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.4px}
+.brand .logo{width:30px;height:30px;border-radius:9px;background:conic-gradient(from 200deg,var(--teal),var(--violet),var(--magenta));box-shadow:0 0 18px color-mix(in srgb,var(--violet) 60%,transparent)}
+.brand small{display:block;color:var(--muted);font-weight:600;font-size:10px;letter-spacing:2px}
+nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{color:var(--muted);text-decoration:none;padding:8px 12px;border-radius:10px;font-size:13px;font-weight:600;white-space:nowrap;transition:.2s}
+nav a:hover{color:var(--ink);background:var(--surf)}
+nav a.on{color:var(--bg0);background:linear-gradient(90deg,var(--teal),var(--blue))}
+.live{display:flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;font-size:12px;font-weight:700;color:var(--green)}
+.live .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);animation:pulse 1.6s infinite}
+.live.snap{color:var(--amber)}.live.snap .dot{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+@keyframes pulse{50%{opacity:.4}}
+.dock{position:sticky;top:var(--nav-h);z-index:40;display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  padding:12px 18px;background:color-mix(in srgb,var(--bg1) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.ctl{display:flex;align-items:center;gap:7px;background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:7px 10px}
+.ctl label{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+select,input[type=range]{accent-color:var(--teal)}
+select{background:var(--surf2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:13px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--surf2);color:var(--ink);border-radius:10px;padding:8px 13px;font-size:13px;font-weight:700;transition:.2s}
+button:hover{border-color:var(--teal);box-shadow:0 0 14px color-mix(in srgb,var(--teal) 35%,transparent);transform:translateY(-1px)}
+button.primary{background:linear-gradient(90deg,var(--teal),var(--blue));color:var(--bg0);border:none}
+button.warn{background:linear-gradient(90deg,var(--amber),var(--red));color:var(--bg0);border:none}
+main{max-width:1240px;margin:0 auto;padding:26px 18px 60px}
+section{scroll-margin-top:calc(var(--nav-h) + 70px);margin-bottom:34px;animation:rise .6s both}
+section:nth-child(2){animation-delay:.08s}section:nth-child(3){animation-delay:.16s}section:nth-child(4){animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+h2{font-size:13px;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:12px;margin-bottom:14px}
+h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.card{background:linear-gradient(160deg,var(--surf),var(--surf2));border:1px solid var(--line);border-radius:16px;padding:16px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:linear-gradient(90deg,var(--teal),var(--violet),var(--magenta))}
+.kpi b{display:block;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase}
+.kpi.good b{color:var(--green)}.kpi.bad b{color:var(--red)}.kpi.warn b{color:var(--amber)}.kpi.info b{color:var(--blue)}
+.cols{grid-template-columns:2fr 1fr}
+@media(max-width:900px){.cols{grid-template-columns:1fr}}
+canvas{width:100%;height:260px;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.bars{display:flex;flex-direction:column;gap:9px}
+.bar{display:grid;grid-template-columns:90px 1fr 120px;gap:10px;align-items:center;font-size:12px}
+.bar .tr{height:8px;border-radius:6px;background:var(--surf2);overflow:hidden}
+.bar .fl{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--teal),var(--blue))}
+.bar .fl.ins{background:linear-gradient(90deg,var(--amber),var(--red))}
+.bar .val{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase}
+td.num{font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800}
+.pill.buy{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.pill.watch{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
+.pill.reject{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}
+.pill.active{background:color-mix(in srgb,var(--teal) 18%,transparent);color:var(--teal)}
+.pill.cand{background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--blue)}
+.pill.sup{background:var(--surf2);color:var(--muted)}
+.feed{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow:auto;padding-right:6px}
+.dec{border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:12px;padding:12px;background:var(--surf)}
+.dec.buy{border-left-color:var(--green)}.dec.watch{border-left-color:var(--amber)}.dec.reject{border-left-color:var(--red)}
+.dec .t{display:flex;justify-content:space-between;gap:10px;font-weight:800}
+.dec .m{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:11px;padding:3px 8px;border-radius:8px;border:1px solid var(--line);color:var(--muted)}
+.chip b{color:var(--ink)}
+.banner{border:1px solid color-mix(in srgb,var(--red) 50%,var(--line));background:color-mix(in srgb,var(--red) 10%,var(--surf));border-radius:14px;padding:12px 16px;font-size:13px;color:var(--ink);margin-bottom:20px}
+.banner b{color:var(--red)}
+footer{color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:16px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;z-index:99;background:var(--surf2);border:1px solid var(--teal);color:var(--ink);padding:10px 18px;border-radius:12px;font-size:13px;font-weight:700;transition:.3s;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.empty{color:var(--muted);text-align:center;padding:26px 0}
+</style>
+</head>
+<body>
+<div class="bg"></div><div class="bg-aurora"></div><div class="bg-grain"></div>
+<header>
+  <div class="brand"><div class="logo"></div><div>Trading Brain<small>NEON AURORA · V4 · READ-ONLY</small></div></div>
+  <nav id="nav">
+    <a href="#overview" class="on">Обзор</a><a href="#equity">Капитал</a><a href="#learning">Обучение</a>
+    <a href="#agents">Агенты</a><a href="#strategies">Стратегии</a><a href="#decisions">Решения</a>
+  </nav>
+  <div class="live" id="liveBadge"><span class="dot"></span><span id="liveTxt">LIVE</span></div>
+</header>
+
+<div class="dock">
+  <div class="ctl"><label>Обновление</label><select id="cRefresh"><option value="0">выкл</option><option value="30" selected>30с</option><option value="60">60с</option><option value="300">5м</option></select></div>
+  <div class="ctl"><label>Окно</label><select id="cRange"><option value="7">7д</option><option value="14">14д</option><option value="30" selected>30д</option><option value="0">всё</option></select></div>
+  <div class="ctl"><label>Тема</label><select id="cTheme"><option value="aurora">Aurora</option><option value="midnight">Midnight</option><option value="ember">Ember</option></select></div>
+  <div class="ctl"><label>График</label><select id="cStyle"><option value="area">area</option><option value="line">line</option></select></div>
+  <div class="ctl"><label>Сглаж.</label><input type="range" id="cSmooth" min="0" max="1" step="0.1" value="0.4"></div>
+  <div class="ctl"><label>Агенты</label><input type="checkbox" id="cAgents" checked></div>
+  <button id="bPause">⏸ Пауза</button>
+  <button id="bRefresh" class="primary">⟳ Обновить</button>
+  <button id="bExport">⬇ JSON</button>
+  <button id="bCopy">🔗 Ссылка</button>
+  <button id="bReset">Сброс</button>
+</div>
+
+<main>
+  <div class="banner"><b>READ-ONLY / SHADOW.</b> Это витрина наблюдаемости. LIVE-исполнение жёстко отключено; решения не исполняются. Данные: DexScreener · RugCheck; отсутствующие помечаются INSUFFICIENT_DATA.</div>
+
+  <section id="overview"><h2>Обзор · сейчас</h2><div class="grid kpis" id="kNow"></div></section>
+
+  <section id="equity"><h2>Кривая капитала · 30-day paper</h2>
+    <div class="grid cols">
+      <div class="card"><canvas id="eqChart"></canvas>
+        <div class="legend"><span><i style="background:var(--teal)"></i>Equity</span><span><i style="background:var(--magenta)"></i>Drawdown</span><span><i style="background:var(--violet)"></i>точки = дни</span></span></div>
+      </div>
+      <div class="card"><canvas id="donut"></canvas>
+        <div class="legend"><span><i style="background:var(--green)"></i>Wins</span><span><i style="background:var(--red)"></i>False+</span><span><i style="background:var(--amber)"></i>Neutral</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="learning"><h2>Самообучение</h2><div class="grid kpis" id="kLearn"></div>
+    <div class="card" style="margin-top:14px"><canvas id="oppChart"></canvas>
+      <div class="legend"><span><i style="background:var(--green)"></i>Opportunity</span><span><i style="background:var(--violet)"></i>точки = статус</span></div>
+    </div>
+  </section>
+
+  <section id="agents"><h2>Надёжность агентов</h2><div class="card"><div class="bars" id="agentBars"></div></div></section>
+
+  <section id="strategies"><h2>Strategy Lab</h2><div class="card"><table id="stratTable"></table></div></section>
+
+  <section id="decisions"><h2>Decision log</h2><div class="card"><div class="feed" id="feed"></div></div>
+    <div class="card" style="margin-top:14px"><table id="dailyTable"></table></div>
+  </section>
+
+  <footer>Memecoin Desk v4 · аналитические статусы, не финансовая рекомендация. SHADOW: решения не исполняются, LIVE заблокирован. Обновлено: <span id="upd">—</span></footer>
+</main>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const RAW="https://raw.githubusercontent.com/0BaronSamdY/memecoin-desk/feature/trading-brain-v4-foundation/";
+const $=id=>document.getElementById(id);
+const HUES=["#19e3c2","#8b5cf6","#ff4fd8","#38bdf8","#34f5a1","#ffb020","#ff5470","#7dd3fc"];
+const SEED={
+ paper:{cash:899.75,equity:998.40,open_positions:1,open_exposure:100,realized_pnl:0,unrealized_pnl:-1.35,max_drawdown_pct:0},
+ learn:{evaluated:27,wins:0,false_positives:16,false_negatives:0,win_rate:0,accuracy:0.148},
+ agents:{safety:{OK:36,ERROR:0,INSUFFICIENT_DATA:0},scanner:{OK:35,ERROR:0,INSUFFICIENT_DATA:1},liquidity:{OK:34,ERROR:0,INSUFFICIENT_DATA:1},market:{OK:35,ERROR:0,INSUFFICIENT_DATA:0},momentum:{OK:34,ERROR:0,INSUFFICIENT_DATA:1},portfolio:{OK:34,ERROR:0,INSUFFICIENT_DATA:1},strategy:{OK:0,ERROR:0,INSUFFICIENT_DATA:35},whale:{OK:0,ERROR:0,INSUFFICIENT_DATA:35}},
+ daily:[
+  {date:"2026-12-22",decisions_today:0,paper:{equity:1000,realized_pnl:0,max_drawdown_pct:0},strategy_active:"v4.0.3"},
+  {date:"2026-12-23",decisions_today:4,paper:{equity:998.40,realized_pnl:0,max_drawdown_pct:0},strategy_active:"v4.0.1"},
+  {date:"2026-12-24",decisions_today:6,paper:{equity:998.40,realized_pnl:0,max_drawdown_pct:0},strategy_active:"v4.0.4"}],
+ strategies:[
+  {version:"v4.0.1",status:"superseded",note:"baseline"},
+  {version:"v4.0.2",status:"candidate",note:"boost momentum"},
+  {version:"v4.0.3",status:"superseded",note:"boost momentum"},
+  {version:"v4.0.4",status:"active",note:"anti-chase"}],
+ decisions:[
+  {symbol:"Bonk",decision:"BUY_CANDIDATE",opportunity_score:68.4,risk_score:0,confidence:0.95,risk_gate:"PASS",timestamp:1798000000},
+  {symbol:"ASTRA",decision:"REJECT",opportunity_score:45.9,risk_score:25,confidence:0.59,risk_gate:"BLOCK",timestamp:1797990000},
+  {symbol:"perc",decision:"WATCH",opportunity_score:58.3,risk_score:20,confidence:0.95,risk_gate:"PASS",timestamp:1797980000},
+  {symbol:"EMBERVANE",decision:"WATCH",opportunity_score:46.3,risk_score:8,confidence:0.95,risk_gate:"PASS",timestamp:1797970000},
+  {symbol:"mental",decision:"WATCH",opportunity_score:58.1,risk_score:0,confidence:0.95,risk_gate:"PASS",timestamp:1797960000},
+  {symbol:"bro",decision:"REJECT",opportunity_score:38.9,risk_score:25,confidence:0.75,risk_gate:"BLOCK",timestamp:1797950000}]
+};
+let S={live:false,paper:SEED.paper,learn:SEED.learn,agents:SEED.agents,daily:SEED.daily,strategies:SEED.strategies,decisions:SEED.decisions};
+let paused=false,timer=null;
+
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),1800);}
+function fmt(n,d){return n==null||isNaN(n)?"—":Number(n).toFixed(d==null?2:d);}
+function jlines(t){return t.split(/\r?\n/).filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(Boolean);}
+async function get(path){const c=new AbortController();const h=setTimeout(()=>c.abort(),8000);
+  try{const r=await fetch(RAW+path,{signal:c.signal,cache:"no-store"});clearTimeout(h);if(!r.ok)return null;return await r.text();}catch(e){clearTimeout(h);return null;}}
+
+async function load(){
+  const [lr,sv,ps,dl,dl2]=await Promise.all([get("learning_report.json"),get("strategy_versions.json"),get("paper2_state.json"),get("monitoring/daily_log.jsonl"),get("v4_decision_log.jsonl")]);
+  let any=false;
+  if(ps){try{const p=JSON.parse(ps);S.paper={cash:p.cash,equity:p.equity!=null?p.equity:(p.cash||0),open_positions:Object.keys(p.positions||{}).length,open_exposure:p.open_exposure||0,realized_pnl:p.realized_pnl||0,unrealized_pnl:p.unrealized_pnl||0,max_drawdown_pct:p.max_drawdown_pct||0};any=true;}catch(e){}}
+  if(lr){try{const r=JSON.parse(lr);S.learn={evaluated:r.evaluated||0,wins:r.wins||0,false_positives:r.false_positives||0,false_negatives:r.false_negatives||0,win_rate:r.win_rate||0,accuracy:r.accuracy||0};if(r.agent_reliability)S.agents=r.agent_reliability;any=true;}catch(e){}}
+  if(sv){try{const v=JSON.parse(sv);const list=Object.values(v.versions||v||{});if(Array.isArray(list)&&list.length){S.strategies=list;any=true;}}catch(e){}}
+  if(dl){const rows=jlines(dl);if(rows.length){S.daily=rows;any=true;}}
+  if(dl2){const rows=jlines(dl2);if(rows.length){S.decisions=rows.slice(-60).reverse();any=true;}}
+  S.live=any;
+  $("liveBadge").classList.toggle("snap",!any);
+  $("liveTxt").textContent=any?"LIVE":"SNAPSHOT";
+  $("upd").textContent=new Date().toLocaleString();
+  render();
+}
+
+function kpi(el,label,val,cls){return '<div class="card kpi '+(cls||"")+'"><b>'+val+'</b><span>'+label+'</span></div>';}
+function render(){
+  const p=S.paper,L=S.learn;
+  $("kNow").innerHTML=[
+    kpi("equity",fmt(p.equity),p.equity>=1000?"good":"warn"),
+    kpi("cash",fmt(p.cash),"info"),
+    kpi("open",p.open_positions,""),
+    kpi("realized",fmt(p.realized_pnl),p.realized_pnl>0?"good":(p.realized_pnl<0?"bad":"")),
+    kpi("unreal",fmt(p.unrealized_pnl),p.unrealized_pnl<0?"bad":""),
+    kpi("maxDD%",fmt(p.max_drawdown_pct,2),p.max_drawdown_pct>8?"bad":"warn")
+  ].join("");
+  $("kLearn").innerHTML=[
+    kpi("evaluated",L.evaluated,"info"),
+    kpi("wins",L.wins,L.wins>0?"good":""),
+    kpi("false+",L.false_positives,L.false_positives>0?"bad":""),
+    kpi("false-",L.false_negatives,""),
+    kpi("win rate",L.win_rate==null?"—":(L.win_rate*100).toFixed(1)+"%",L.win_rate>=0.55?"good":"warn"),
+    kpi("accuracy",L.accuracy==null?"—":(L.accuracy*100).toFixed(1)+"%","info")
+  ].join("");
+  drawEq();drawDonut();drawOpp();renderAgents();renderStrat();renderFeed();renderDaily();
+}
+
+function setupCanvas(c){const dpr=Math.min(2,window.devicePixelRatio||1);const w=c.clientWidth,h=c.clientHeight;
+  c.width=w*dpr;c.height=h*dpr;const x=c.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);return[x,w,h];}
+function smoothPts(pts,f){if(f<=0)return pts;const out=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[i],c=pts[Math.min(pts.length-1,i+1)];
+  out.push([b[0],b[1]*(1-f)+ (a[1]+c[1])/2*f]);}return out;}
+
+function rowsWindow(){const r=+$("cRange").value;let d=S.daily.slice();if(r>0)d=d.slice(-r);return d;}
+function drawEq(){const c=$("eqChart");if(!c)return;const[x,w,h]=setupCanvas(c);x.clearRect(0,0,w,h);
+  const d=rowsWindow();if(d.length<1){x.fillStyle="#8fa3d9";x.fillText("нет данных",w/2-30,h/2);return;}
+  const eq=d.map(r=>(r.paper&&r.paper.equity!=null)?r.paper.equity:1000);
+  const dd=d.map(r=>(r.paper&&r.paper.max_drawdown_pct)||0);
+  const min=Math.min(...eq)*0.98,max=Math.max(...eq)*1.02;const pad=34;
+  const X=i=>pad+i*(w-pad*2)/Math.max(1,d.length-1);
+  const Y=v=>h-pad-( (v-min)/((max-min)||1) )*(h-pad*2);
+  x.strokeStyle="rgba(143,163,217,.15)";x.lineWidth=1;
+  for(let g=0;g<4;g++){const y=pad+g*(h-pad*2)/3;x.beginPath();x.moveTo(pad,y);x.lineTo(w-pad,y);x.stroke();}
+  let pts=eq.map((v,i)=>[X(i),Y(v)]);pts=smoothPts(pts,+$("cSmooth").value);
+  const style=$("cStyle").value;
+  if(style==="area"){const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,"rgba(25,227,194,.35)");g.addColorStop(1,"rgba(25,227,194,0)");
+    x.beginPath();x.moveTo(pts[0][0],h-pad);pts.forEach(p=>x.lineTo(p[0],p[1]));x.lineTo(pts[pts.length-1][0],h-pad);x.closePath();x.fillStyle=g;x.fill();}
+  x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));
+  x.strokeStyle="#19e3c2";x.lineWidth=2.5;x.shadowColor="#19e3c2";x.shadowBlur=10;x.stroke();x.shadowBlur=0;
+  x.beginPath();dd.forEach((v,i)=>{const y=h-pad-(v/ Math.max(10,Math.max(...dd)) )*(h-pad*2)*0.4;i?x.lineTo(X(i),y):x.moveTo(X(i),y);});
+  x.strokeStyle="#ff4fd8";x.lineWidth=1.5;x.stroke();
+  pts.forEach((p,i)=>{x.beginPath();x.arc(p[0],p[1],3.5,0,7);x.fillStyle="#8b5cf6";x.fill();});
+  x.fillStyle="#8fa3d9";x.font="10px sans-serif";x.fillText(d[0].date,pad,h-8);x.fillText(d[d.length-1].date,w-pad-70,h-8);
+  x.fillStyle="#19e3c2";x.font="bold 12px sans-serif";x.fillText("$"+fmt(eq[eq.length-1]),w-pad-70,pad-8);
+}
+function drawDonut(){const c=$("donut");if(!c)return;const[x,w,h]=setupCanvas(c);x.clearRect(0,0,w,h);
+  const L=S.learn;const wins=L.wins||0,fp=L.false_positives||0,neu=Math.max(0,(L.evaluated||0)-wins-fp);
+  const tot=wins+fp+neu||1;const cx=w/2,cy=h/2,r=Math.min(w,h)/2-24;let a=-Math.PI/2;
+  [[wins,"#34f5a1"],[fp,"#ff5470"],[neu,"#ffb020"]].forEach(([v,col])=>{const ang=v/tot*2*Math.PI;
+    x.beginPath();x.arc(cx,cy,r,a,a+ang);x.strokeStyle=col;x.lineWidth=20;x.lineCap="butt";x.shadowColor=col;x.shadowBlur=12;x.stroke();x.shadowBlur=0;a+=ang;});
+  x.fillStyle="#eaf2ff";x.font="bold 22px sans-serif";x.textAlign="center";x.fillText(((L.win_rate||0)*100).toFixed(0)+"%",cx,cy);
+  x.fillStyle="#8fa3d9";x.font="10px sans-serif";x.fillText("win rate",cx,cy+16);x.textAlign="left";
+}
+function drawOpp(){const c=$("oppChart");if(!c)return;const[x,w,h]=setupCanvas(c);x.clearRect(0,0,w,h);
+  const d=S.decisions.slice(-40);if(!d.length){x.fillStyle="#8fa3d9";x.fillText("нет данных",w/2-30,h/2);return;}
+  const pad=30;const X=i=>pad+i*(w-pad*2)/Math.max(1,d.length-1);const Y=v=>h-pad-(v/100)*(h-pad*2);
+  x.strokeStyle="rgba(143,163,217,.15)";for(let g=0;g<4;g++){const y=pad+g*(h-pad*2)/3;x.beginPath();x.moveTo(pad,y);x.lineTo(w-pad,y);x.stroke();}
+  let pts=d.map((r,i)=>[X(i),Y(r.opportunity_score||0)]);pts=smoothPts(pts,+$("cSmooth").value);
+  x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.strokeStyle="#34f5a1";x.lineWidth=2;x.shadowColor="#34f5a1";x.shadowBlur=8;x.stroke();x.shadowBlur=0;
+  d.forEach((r,i)=>{const col=(r.decision||"").includes("BUY")?"#34f5a1":(r.decision==="REJECT"?"#ff5470":"#ffb020");
+    x.beginPath();x.arc(X(i),Y(r.opportunity_score||0),3,0,7);x.fillStyle=col;x.fill();});
+}
+function renderAgents(){const el=$("agentBars");if(!$("cAgents").checked){el.innerHTML='<div class="empty">агенты скрыты</div>';return;}
+  const a=S.agents;el.innerHTML=Object.keys(a).map((k,i)=>{const v=a[k]||{};const ok=v.OK||0,err=v.ERROR||0,ins=v.INSUFFICIENT_DATA||0;const tot=ok+err+ins||1;
+    const pct=Math.round(ok/tot*100);const insOnly=ok===0;
+    return '<div class="bar"><span>'+k+'</span><div class="tr"><div class="fl'+(insOnly?' ins':'')+'" style="width:'+Math.max(4,pct)+'%"></div></div><span class="val">OK'+ok+'/ERR'+err+'/INS'+ins+'</span></div>';}).join("");}
+function renderStrat(){const t=$("stratTable");t.innerHTML='<tr><th>Версия</th><th>Статус</th><th>Заметка</th></tr>'+S.strategies.map(s=>{
+  const st=(s.status||"").toLowerCase();const cls=st==="active"?"active":(st==="candidate"?"cand":"sup");
+  return '<tr><td><b>'+s.version+'</b></td><td><span class="pill '+cls+'">'+(st||"—")+'</span></td><td>'+(s.note||"")+'</td></tr>';}).join("");}
+function renderFeed(){const f=$("feed");const d=S.decisions.slice(0,30);if(!d.length){f.innerHTML='<div class="empty">нет решений</div>';return;}
+  f.innerHTML=d.map(r=>{const dec=r.decision||"";const cls=dec.includes("BUY")?"buy":(dec==="REJECT"?"reject":"watch");
+    const ts=r.timestamp?new Date(r.timestamp*1000).toLocaleString():"";
+    return '<div class="dec '+cls+'"><div class="t"><span>'+(r.symbol||"?")+'</span><span class="pill '+cls+'">'+dec+'</span></div>'
+      +'<div class="m"><span class="chip">OPP <b>'+fmt(r.opportunity_score,1)+'</b></span><span class="chip">RSK <b>'+fmt(r.risk_score,1)+'</b></span><span class="chip">CNF <b>'+fmt(r.confidence,2)+'</b></span><span class="chip">GATE <b>'+(r.risk_gate||"—")+'</b></span><span class="chip">'+ts+'</span></div></div>';}).join("");}
+function renderDaily(){const t=$("dailyTable");const d=rowsWindow().slice().reverse();
+  t.innerHTML='<tr><th>Дата</th><th>Решений</th><th>Equity</th><th>Realized</th><th>MaxDD</th><th>Стратегия</th></tr>'+d.map(r=>{
+    const p=r.paper||{};return '<tr><td>'+r.date+'</td><td class="num">'+(r.decisions_today||0)+'</td><td class="num">'+fmt(p.equity)+'</td><td class="num">'+fmt(p.realized_pnl)+'</td><td class="num">'+fmt(p.max_drawdown_pct,2)+'%</td><td>'+(r.strategy_active||"—")+'</td></tr>';}).join("");}
+
+function setTimer(){clearInterval(timer);const s=+$("cRefresh").value;if(s>0&&!paused)timer=setInterval(load,s*1000);}
+$("cRefresh").onchange=setTimer;
+["cRange","cStyle","cSmooth","cAgents"].forEach(id=>$(id).oninput=render);
+$("cTheme").onchange=e=>{document.documentElement.dataset.theme=e.target.value;render();};
+$("bPause").onclick=()=>{paused=!paused;$("bPause").textContent=paused?"▶ Продолжить":"⏸ Пауза";setTimer();toast(paused?"Пауза":"Возобновлено");};
+$("bRefresh").onclick=()=>{load();toast("Обновлено");};
+$("bReset").onclick=()=>{$("cRange").value="30";$("cStyle").value="area";$("cSmooth").value="0.4";$("cAgents").checked=true;$("cTheme").value="aurora";document.documentElement.dataset.theme="aurora";render();toast("Сброс");};
+$("bExport").onclick=()=>{const blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="memecoin-dashboard.json";a.click();toast("JSON скачан");};
+$("bCopy").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(location.href).then(()=>toast("Ссылка скопирована"));};
+const spy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id));}}),{rootMargin:"-40% 0px -55% 0px"});
+document.querySelectorAll("main section").forEach(s=>spy.observe(s));
+let rT;window.addEventListener("resize",()=>{clearTimeout(rT);rT=setTimeout(render,150);});
+load();setTimer();
+</script>
+</body>
+</html>
