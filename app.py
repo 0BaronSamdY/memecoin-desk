@@ -399,6 +399,28 @@ def start_bot_in_background():
     t.start()
     print("✅ Бот запущен в потоке")
 
+
+@app.route("/monitor")
+def _monitor_page():
+    from flask import send_from_directory, Response
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs")
+    if os.path.isfile(os.path.join(d, "index.html")):
+        return send_from_directory(d, "index.html")
+    return Response("<html><body style='background:#070b18;color:#eaf2ff;font-family:sans-serif;padding:40px'><h1>Trading Brain · monitor</h1><p>deploy in progress</p></body></html>", mimetype="text/html")
+
+@app.route("/monitor/data/<path:name>")
+def _monitor_data(name):
+    from flask import send_from_directory, abort
+    root = os.path.dirname(os.path.abspath(__file__))
+    dd = os.path.join(root, "docs", "data")
+    if os.path.isfile(os.path.join(dd, name)):
+        return send_from_directory(dd, name)
+    m = {"learning_report.json":"learning_report.json","strategy_versions.json":"strategy_versions.json","paper2_state.json":"paper2_state.json","daily_log.jsonl":"monitoring/daily_log.jsonl","decision_log.jsonl":"v4_decision_log.jsonl"}
+    rel = m.get(name)
+    if rel and os.path.isfile(os.path.join(root, rel)):
+        return send_from_directory(root, rel)
+    abort(404)
+
 if __name__ == '__main__':
     try:
         monitor.start()
