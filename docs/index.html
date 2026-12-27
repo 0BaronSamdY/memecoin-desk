@@ -134,7 +134,7 @@ function readPaper(p){
   var series=(Array.isArray(p.equity)?p.equity:[]).filter(function(e){return Array.isArray(e)&&e.length>1;});
   var peak=start,maxdd=0;
   series.map(function(e){return e[1];}).concat([eq]).forEach(function(v){peak=Math.max(peak,v);maxdd=Math.max(maxdd,(peak-v)/peak*100);});
-  return {start:start,cash:p.cash,equity:eq,positions:pos,exposure:value,unrealized:value-cost,realized:p.realized_pnl||0,maxdd:maxdd,series:series};
+  return {start:start,cash:p.cash,equity:eq,positions:pos,exposure:value,unrealized:value-cost,realized:p.realized_pnl||0,maxdd:maxdd,series:series,alerts:p.alerts||[]};
 }
 function load(){
   return Promise.all(["learning_report.json","strategy_versions.json","paper2_state.json","monitoring/daily_log.jsonl","v4_decision_log.jsonl"].map(get)).then(function(a){
@@ -173,6 +173,7 @@ function renderHero(){
 }
 function renderAlerts(){
   var out=[],p=S.paper;
+  (p&&p.alerts||[]).slice(-3).reverse().forEach(function(x){out.push('<div class="bad">'+esc(x.symbol)+', '+when(x.ts)+': продано на '+num(x.drop_pct,1)+'% ниже входа при стопе '+num(x.stop_pct,0)+'%.</div>');});
   if(p&&p.maxdd>8)out.push('<div class="bad">Просадка '+num(p.maxdd,1)+'% от максимума капитала.</div>');
   Object.keys(S.agents||{}).forEach(function(k){var v=S.agents[k],ok=v.OK||0,err=v.ERROR||0,ins=v.INSUFFICIENT_DATA||0;if(err)out.push('<div class="bad">Агент '+esc(k)+': ошибок '+err+'.</div>');else if(!ok&&ins)out.push('<div class="warn">Агент '+esc(k)+': нет данных в '+ins+' из '+ins+' запусков.</div>');});
   $("alerts").innerHTML=out.join("")||'<div class="empty">'+(p?"Проблем не найдено.":"Нет данных для проверки.")+'</div>';
