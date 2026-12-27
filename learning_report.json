@@ -1,0 +1,58 @@
+{
+  "generated_at": 1798365259.0744014,
+  "horizon_sec": 43200.0,
+  "evaluations": [],
+  "summary": {
+    "total": 0,
+    "evaluated": 0,
+    "buy_evaluated": 0,
+    "wins": 0,
+    "false_positives": 0,
+    "false_negatives": 0,
+    "win_rate": null,
+    "accuracy": null,
+    "by_strategy": {}
+  },
+  "agent_reliability": {
+    "scanner": {
+      "OK": 7,
+      "ERROR": 0,
+      "INSUFFICIENT_DATA": 1
+    },
+    "liquidity": {
+      "OK": 7,
+      "ERROR": 0,
+      "INSUFFICIENT_DATA": 1
+    },
+    "market": {
+      "OK": 8,
+      "ERROR": 0,
+      "INSUFFICIENT_DATA": 0
+    },
+    "momentum": {
+      "OK": 7,
+      "ERROR": 0,
+      "INSUFFICIENT_DATA": 1
+    },
+    "portfolio": {
+      "OK": 0,
+      "ERROR": 0,
+      "INSUFFICIENT_DATA": 8
+    },
+    "safety": {
+      "OK": 8,
+      "ERROR": 0,
+      "INSUFFICIENT_DATA": 0
+    },
+    "strategy": {
+      "OK": 0,
+      "ERROR": 0,
+      "INSUFFICIENT_DATA": 8
+    },
+    "whale": {
+      "OK": 0,
+      "ERROR": 0,
+      "INSUFFICIENT_DATA": 8
+    }
+  }
+}

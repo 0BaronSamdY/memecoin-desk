@@ -408,6 +408,11 @@ def _monitor_page():
         return send_from_directory(d, "index.html")
     return Response("<html><body style='background:#070b18;color:#eaf2ff;font-family:sans-serif;padding:40px'><h1>Trading Brain · monitor</h1><p>deploy in progress</p></body></html>", mimetype="text/html")
 
+@app.route("/monitor/watch")
+def _monitor_watch():
+    import watcher
+    return jsonify(watcher.STATUS)
+
 @app.route("/monitor/data/<path:name>")
 def _monitor_data(name):
     from flask import send_from_directory, abort
@@ -428,5 +433,10 @@ if __name__ == '__main__':
         print("monitor start error:", e)
     if os.environ.get('PORT'):
         start_bot_in_background()
+        try:
+            import watcher
+            watcher.start()
+        except Exception as e:
+            print("watcher start error:", type(e).__name__)
     port = int(os.environ.get('PORT', 5000))
     app.run(host='0.0.0.0', port=port, debug=False)

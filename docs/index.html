@@ -112,7 +112,7 @@ footer{font-size:12px;color:var(--muted)}
 var RAW="https://raw.githubusercontent.com/0BaronSamdY/memecoin-desk/feature/trading-brain-v4-foundation/";
 var LOCAL={"learning_report.json":"learning_report.json","strategy_versions.json":"strategy_versions.json","paper2_state.json":"paper2_state.json","monitoring/daily_log.jsonl":"daily_log.jsonl","v4_decision_log.jsonl":"decision_log.jsonl"};
 function $(id){return document.getElementById(id);}
-var S={paper:null,learn:null,agents:null,strategies:[],decisions:[],daily:[],source:null};
+var S={paper:null,learn:null,agents:null,strategies:[],decisions:[],daily:[],source:null,watch:null};
 var timer=null;
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function num(v,d){return (v==null||v===""||isNaN(v))?"—":Number(v).toFixed(d==null?2:d);}
@@ -122,8 +122,13 @@ function when(ts){return new Date(ts*1000).toLocaleString("ru-RU",{day:"2-digit"
 function day(ts){return new Date(ts*1000).toLocaleDateString("ru-RU");}
 function jlines(t){return t.split(/\r?\n/).filter(Boolean).map(function(l){try{return JSON.parse(l);}catch(e){return null;}}).filter(Boolean);}
 function fetchText(url){var c=new AbortController(),h=setTimeout(function(){c.abort();},8000);return fetch(url,{signal:c.signal,cache:"no-store"}).then(function(r){return r.ok?r.text():null;}).catch(function(){return null;}).then(function(t){clearTimeout(h);return t;});}
-/* свежее состояние бот коммитит в ветку v4; копия на сервере только запасная */
-function get(path){return fetchText(RAW+path).then(function(t){if(t!=null)return {t:t,src:"github"};return fetchText("/monitor/data/"+LOCAL[path]).then(function(u){return u==null?null:{t:u,src:"server"};});});}
+/* если работает сторож на сервере, свежее состояние на сервере; иначе в ветке v4 на GitHub */
+function get(path){
+  var live=!!(S.watch&&S.watch.active);
+  var gh=function(){return fetchText(RAW+path).then(function(t){return t==null?null:{t:t,src:"github"};});};
+  var srv=function(){return fetchText("/monitor/data/"+LOCAL[path]).then(function(t){return t==null?null:{t:t,src:live?"watch":"server"};});};
+  return (live?srv:gh)().then(function(x){return x||(live?gh:srv)();});
+}
 function parse(a){try{return a?JSON.parse(a.t):null;}catch(e){return null;}}
 function readPaper(p){
   if(!p||p.cash==null)return null;
@@ -137,6 +142,9 @@ function readPaper(p){
   return {start:start,cash:p.cash,equity:eq,positions:pos,exposure:value,unrealized:value-cost,realized:p.realized_pnl||0,maxdd:maxdd,series:series,alerts:p.alerts||[]};
 }
 function load(){
+  return fetchText("/monitor/watch").then(function(t){S.watch=parse(t==null?null:{t:t});}).then(loadData);
+}
+function loadData(){
   return Promise.all(["learning_report.json","strategy_versions.json","paper2_state.json","monitoring/daily_log.jsonl","v4_decision_log.jsonl"].map(get)).then(function(a){
     var paper=readPaper(parse(a[2]));
     if(paper){S.paper=paper;S.source=a[2].src;}else{S.source=null;}
@@ -150,7 +158,7 @@ function load(){
     render();
   });
 }
-function lastTs(){var p=S.paper;return Math.max(p&&p.series.length?p.series[p.series.length-1][0]:0,S.learn&&S.learn.at||0);}
+function lastTs(){var p=S.paper;return Math.max(S.watch&&S.watch.active&&S.watch.last_check||0,p&&p.series.length?p.series[p.series.length-1][0]:0,S.learn&&S.learn.at||0);}
 function age(sec){return sec<3600?Math.max(1,Math.round(sec/60))+" мин":sec<172800?Math.round(sec/3600)+" ч":Math.round(sec/86400)+" дн";}
 function renderStatus(){
   var st=$("status"),n=$("stale"),ts=lastTs(),old=Date.now()/1000-ts;
