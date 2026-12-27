@@ -65,6 +65,9 @@ class PaperPortfolio:
             return {"ok": False, "reason": "no_market_price"}
         if price_ts is not None and (now - price_ts) > self.max_age:
             return {"ok": False, "reason": "stale_price"}
+        token = getattr(decision, "token_address", "")
+        if any(p.get("token") == token for p in self.state["positions"].values()):
+            return {"ok": False, "reason": "already_open"}
         if len(self.state["positions"]) >= self.max_positions:
             return {"ok": False, "reason": "max_positions"}
         self._roll_day()
