@@ -55,7 +55,12 @@ canvas{display:block;width:100%;height:220px}
 .track i{display:block;height:100%;background:var(--accent)}
 .row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
 .tag{font-size:12px;font-weight:600;border:1px solid currentColor;border-radius:6px;padding:1px 8px}
-.feed{max-height:420px;overflow:auto}
+.feed{max-height:560px;overflow:auto}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.tabs button{padding:0 4px;font-size:13px;font-weight:500;color:var(--muted)}
+.tabs button[aria-pressed="true"]{color:var(--ink);border-color:var(--accent)}
+.feed a{color:var(--accent);display:inline-block;padding:6px 0}
+details>summary{cursor:pointer;font-size:18px;font-weight:600;min-height:44px;display:flex;align-items:center}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -76,7 +81,7 @@ footer{font-size:12px;color:var(--muted)}
 <body>
 <header>
   <div class="brand">Memecoin Desk</div>
-  <nav id="nav" aria-label="Разделы"><a href="#overview" class="on">Обзор</a><a href="#equity">Капитал</a><a href="#positions" class="wide">Позиции</a><a href="#learning" class="wide">Обучение</a><a href="#agents">Агенты</a><a href="#strategies" class="wide">Стратегии</a><a href="#decisions">Решения</a></nav>
+  <nav id="nav" aria-label="Разделы"><a href="#overview" class="on">Обзор</a><a href="#equity">Капитал</a><a href="#positions" class="wide">Позиции</a><a href="#learning" class="wide">Обучение</a><a href="#agents">Агенты</a><a href="#strategies" class="wide">Стратегии</a><a href="#decisions">Лента</a></nav>
   <div class="status mut" id="status" role="status">Загрузка</div>
   <button id="drawerBtn" aria-label="Настройки" aria-expanded="false">⚙</button>
 </header>
@@ -99,11 +104,11 @@ footer{font-size:12px;color:var(--muted)}
   <section aria-label="Внимание"><h2>Внимание</h2><div class="panel list" id="alerts"></div></section>
   <section class="full" id="equity"><h2>Капитал</h2><div class="panel"><canvas id="eqChart" role="img"></canvas><div class="cap" id="eqCap"></div></div></section>
   <section class="full" id="positions"><h2>Открытые позиции</h2><div class="panel list" id="posList"></div></section>
-  <section id="decisions"><h2>Журнал решений</h2><div class="panel list feed" id="feed"></div></section>
+  <section id="decisions"><h2>Лента</h2><div class="tabs" id="feedTabs"></div><div class="panel list feed" id="feed"></div></section>
   <section id="agents"><h2>Агенты</h2><div class="panel list" id="agentBars"></div></section>
   <section class="full" id="learning"><h2>Самообучение</h2><div class="panel"><div class="facts" id="kLearn" style="margin:0"></div><div id="learnBar"></div><div id="oppWrap"><canvas id="oppChart" role="img" aria-label="Оценки возможностей"></canvas><div class="cap">Оценка возможности, 0–100. Цвет точки: зелёный — кандидат на покупку, жёлтый — наблюдать, красный — отклонён.</div></div></div></section>
-  <section class="full" id="strategies"><h2>Версии стратегии</h2><div class="panel scroll"><table id="stratTable"></table></div></section>
-  <section class="full"><h2>По дням</h2><div class="panel scroll"><table id="dailyTable"></table></div></section>
+  <section class="full" id="strategies"><details><summary>Версии стратегии</summary><div class="panel scroll"><table id="stratTable"></table></div></details></section>
+  <section class="full"><details><summary>По дням</summary><div class="panel scroll"><table id="dailyTable"></table></div></details></section>
   <div class="full notice">Только чтение: реальное исполнение отключено. Данные: DexScreener, RugCheck.</div>
   <footer class="full">Аналитические статусы, не финансовая рекомендация. Страница обновлена: <span id="upd">—</span></footer>
 </main>
@@ -234,15 +239,28 @@ function renderAgents(){
   var el=$("agentBars"),a=S.agents;
   if(!$("cAgents").checked){el.innerHTML='<div class="empty">Агенты скрыты в настройках.</div>';return;}
   if(!a){el.innerHTML='<div class="empty">Нет данных.</div>';return;}
+  var none=[];
   el.innerHTML=Object.keys(a).map(function(k){var v=a[k]||{},ok=v.OK||0,err=v.ERROR||0,ins=v.INSUFFICIENT_DATA||0,t=ok+err+ins;
-    return '<div class="agent"><span>'+esc(k)+'</span><div class="track"><i style="width:'+(t?ok/t*100:0)+'%"></i></div><span class="'+(err?"bad":!ok&&ins?"warn":"mut")+'">'+(err?"ошибок "+err:!ok?"нет данных":ok+" из "+t)+'</span></div>';}).join("");
+    if(!ok&&!err){none.push(k);return "";}
+    return '<div class="agent"><span>'+esc(k)+'</span><div class="track"><i style="width:'+(t?ok/t*100:0)+'%"></i></div><span class="'+(err?"bad":!ok&&ins?"warn":"mut")+'">'+(err?"ошибок "+err:ok+" из "+t)+'</span></div>';}).join("");
+  if(none.length)el.innerHTML+='<div class="mut">Нет данных: '+esc(none.join(", "))+'</div>';
 }
-var NAMES={BUY_CANDIDATE:"Кандидат",STRONG_BUY_CANDIDATE:"Сильный кандидат",WATCH:"Наблюдать",REJECT:"Отклонён"};
+var NAMES={INSUFFICIENT_DATA:"Мало данных",BUY_CANDIDATE:"Кандидат",STRONG_BUY_CANDIDATE:"Сильный кандидат",WATCH:"Наблюдать",REJECT:"Отклонён"};
 var STATUS={active:"Активна",candidate:"Кандидат",superseded:"Заменена"};
+var GROUPS=[["buy","Кандидаты"],["watch","Наблюдать"],["out","Отклонённые"]],feedTab="buy";
+function groupOf(d){return d.indexOf("BUY")>=0?"buy":d==="WATCH"?"watch":"out";}
+/* S.decisions идёт от новых к старым: берём последнюю оценку каждой монеты */
+function latestByToken(){var seen=new Map();S.decisions.forEach(function(q){var k=q.token_address||q.symbol;if(seen.has(k))seen.get(k).n++;else seen.set(k,{q:q,n:1});});return Array.from(seen.values());}
 function renderFeed(){
-  $("feed").innerHTML=S.decisions.slice(0,30).map(function(q){var d=q.decision||"",c=d.indexOf("BUY")>=0?"ok":d==="REJECT"?"bad":"warn";
-    return '<div><div class="row"><b>'+esc(q.symbol||"?")+'</b><span class="tag '+c+'">'+esc(NAMES[d]||d)+'</span></div><div class="mut">Оценка '+num(q.opportunity_score,1)+' · Риск '+num(q.risk_score,1)+' · Уверенность '+num(q.confidence,2)+' · Фильтр риска: '+(q.risk_gate==="PASS"?"пройден":q.risk_gate==="BLOCK"?"блок":esc(q.risk_gate||"—"))+'</div><div class="cap">'+(q.timestamp?when(q.timestamp):"")+'</div></div>';}).join("")||'<div class="empty">Журнал решений пока не публикуется ботом, поэтому показать нечего.</div>';
+  var all=latestByToken(),g={buy:[],watch:[],out:[]};
+  all.forEach(function(x){g[groupOf(x.q.decision||"")].push(x);});
+  $("feedTabs").innerHTML=GROUPS.map(function(t){return '<button data-g="'+t[0]+'" aria-pressed="'+(t[0]===feedTab)+'">'+t[1]+' '+g[t[0]].length+'</button>';}).join("");
+  var empty=all.length?"В этой колонке пока пусто.":"Журнал решений пока не публикуется ботом, поэтому показать нечего.";
+  $("feed").innerHTML=g[feedTab].map(function(x){var q=x.q,d=q.decision||"",k=groupOf(d),c=k==="buy"?"ok":d==="REJECT"?"bad":"warn",t=String(q.token_address||"");
+    var link=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(t)?'<a href="https://dexscreener.com/solana/'+t+'" target="_blank" rel="noopener">DexScreener ↗</a>':'';
+    return '<div><div class="row"><b>'+esc(q.symbol||"?")+'</b><span class="tag '+c+'">'+esc(NAMES[d]||d)+'</span></div><div>Оценка <b>'+num(q.opportunity_score,1)+'</b> · Риск '+num(q.risk_score,1)+' · Уверенность '+num(q.confidence,2)+'</div><div class="mut">Фильтр риска: '+(q.risk_gate==="PASS"?"пройден":q.risk_gate==="BLOCK"?"блок":esc(q.risk_gate||"—"))+'</div><div class="row"><span class="cap">'+(q.timestamp?when(q.timestamp):"")+(x.n>1?" · проверок: "+x.n:"")+'</span>'+link+'</div></div>';}).join("")||'<div class="empty">'+empty+'</div>';
 }
+$("feedTabs").onclick=function(e){var b=e.target.closest("button");if(b){feedTab=b.dataset.g;renderFeed();}};
 function renderStrat(){
   var list=S.strategies.slice().sort(function(a,b){return (b.status==="active")-(a.status==="active");});
   $("stratTable").innerHTML=list.length?'<tr><th>Версия</th><th>Статус</th><th>Заметка</th></tr>'+list.map(function(s){var st=String(s.status||"").toLowerCase();return '<tr><td><b>'+esc(s.version)+'</b></td><td class="'+(st==="active"?"ok":"mut")+'">'+esc(STATUS[st]||st||"—")+'</td><td>'+esc(s.note||"")+'</td></tr>';}).join(""):'<tr><td class="empty">Нет данных.</td></tr>';
