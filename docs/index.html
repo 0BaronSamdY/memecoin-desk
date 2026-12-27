@@ -56,6 +56,10 @@ canvas{display:block;width:100%;height:220px}
 .row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
 .tag{font-size:12px;font-weight:600;border:1px solid currentColor;border-radius:6px;padding:1px 8px}
 .feed{max-height:420px;overflow:auto}
+.coin{display:flex;align-items:center;gap:8px;min-width:0}
+.coin i{position:relative;flex:none;width:26px;height:26px;border-radius:50%;overflow:hidden;background:var(--surf2);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;color:var(--muted)}
+.coin img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.feed .row{align-items:center}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -239,9 +243,32 @@ function renderAgents(){
 }
 var NAMES={BUY_CANDIDATE:"Кандидат",STRONG_BUY_CANDIDATE:"Сильный кандидат",WATCH:"Наблюдать",REJECT:"Отклонён"};
 var STATUS={active:"Активна",candidate:"Кандидат",superseded:"Заменена"};
+/* логотипы: адрес монеты -> ссылка на картинку DexScreener ("" = картинки нет) */
+var LOGO={},logoBusy=false;
+function coin(q){
+  var name=q.symbol||"?",url=LOGO[q.token_address];
+  return '<span class="coin"><i aria-hidden="true">'+esc(name.replace(/^\$/,"").charAt(0).toUpperCase())+(url?'<img src="'+esc(url)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</i><b>'+esc(name)+'</b></span>';
+}
+function loadLogos(list){
+  if(logoBusy)return;
+  var need=[];
+  list.forEach(function(q){var a=q.token_address;if(a&&/^[A-Za-z0-9]{20,60}$/.test(a)&&!(a in LOGO)&&need.indexOf(a)<0)need.push(a);});
+  need=need.slice(0,30);
+  if(!need.length)return;
+  logoBusy=true;
+  fetchText("https://api.dexscreener.com/tokens/v1/solana/"+need.join(",")).then(function(t){
+    logoBusy=false;
+    var pairs;try{pairs=JSON.parse(t);}catch(e){return;}
+    if(!Array.isArray(pairs))return;          /* повторим при следующем обновлении */
+    need.forEach(function(a){LOGO[a]="";});
+    pairs.forEach(function(p){var a=p&&p.baseToken&&p.baseToken.address,u=p&&p.info&&p.info.imageUrl;if(a in LOGO&&/^https:\/\//.test(u||""))LOGO[a]=u;});
+    renderFeed();
+  });
+}
 function renderFeed(){
   $("feed").innerHTML=S.decisions.slice(0,30).map(function(q){var d=q.decision||"",c=d.indexOf("BUY")>=0?"ok":d==="REJECT"?"bad":"warn";
-    return '<div><div class="row"><b>'+esc(q.symbol||"?")+'</b><span class="tag '+c+'">'+esc(NAMES[d]||d)+'</span></div><div class="mut">Оценка '+num(q.opportunity_score,1)+' · Риск '+num(q.risk_score,1)+' · Уверенность '+num(q.confidence,2)+' · Фильтр риска: '+(q.risk_gate==="PASS"?"пройден":q.risk_gate==="BLOCK"?"блок":esc(q.risk_gate||"—"))+'</div><div class="cap">'+(q.timestamp?when(q.timestamp):"")+'</div></div>';}).join("")||'<div class="empty">Журнал решений пока не публикуется ботом, поэтому показать нечего.</div>';
+    return '<div><div class="row">'+coin(q)+'<span class="tag '+c+'">'+esc(NAMES[d]||d)+'</span></div><div class="mut">Оценка '+num(q.opportunity_score,1)+' · Риск '+num(q.risk_score,1)+' · Уверенность '+num(q.confidence,2)+' · Фильтр риска: '+(q.risk_gate==="PASS"?"пройден":q.risk_gate==="BLOCK"?"блок":esc(q.risk_gate||"—"))+'</div><div class="cap">'+(q.timestamp?when(q.timestamp):"")+'</div></div>';}).join("")||'<div class="empty">Журнал решений пока не публикуется ботом, поэтому показать нечего.</div>';
+  loadLogos(S.decisions.slice(0,30));
 }
 function renderStrat(){
   var list=S.strategies.slice().sort(function(a,b){return (b.status==="active")-(a.status==="active");});
