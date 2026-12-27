@@ -5,6 +5,7 @@
 Хозяин счёта один: тот, кто записан в watch:owner. Без базы сторож ничего не пишет."""
 import base64, gzip, hashlib, json, os, threading, time, uuid
 
+import alerts
 import db
 
 CHECK_SEC = 60
@@ -23,7 +24,8 @@ FILES = {
 }
 
 STATUS = {"enabled": False, "active": False, "db": "not_checked", "hint": None,
-          "last_check": None, "last_cycle": None, "open": None, "error": None}
+          "last_check": None, "last_cycle": None, "open": None, "error": None,
+          "telegram": "off"}
 
 
 class Store:
@@ -86,6 +88,8 @@ class Watcher:
         self.hashes = {}
         self.last_cycle = 0.0
         self.last_sync = 0.0
+        self.alerts = alerts.Alerts(store)
+        self.standby = False
 
     def claim(self):
         self.store.put("watch:owner", {"id": self.me})
@@ -96,6 +100,7 @@ class Watcher:
             return True
         # хозяин пропал (например, неудачный деплой): забираем счёт обратно
         if not v or time.time() - (updated or 0) > OWNER_STALE_SEC:
+            self.alerts.silence(updated)
             self.claim()
             self.restored = False
             return True
@@ -139,6 +144,7 @@ class Watcher:
             p = self.price_fn(pos["token"])
             if p:
                 prices[pos["token"]] = p
+        self.alerts.prices(dict(pf.state["positions"]), prices)
         closed = []
         if prices:
             pf.mark(prices)
@@ -150,9 +156,12 @@ class Watcher:
 
     def step(self):
         if not self.restored:
+            _, alive = self.store.get("watch:owner")
+            self.alerts.silence(alive)
             self.claim()
             self.restore()
-        if not self.is_owner():
+        self.standby = not self.is_owner()
+        if self.standby:
             STATUS.update(active=False, db="ok")
             return False
         if not self.restored:
@@ -162,11 +171,13 @@ class Watcher:
         STATUS.update(active=True, db="ok", last_check=time.time(), error=None)
         if closed:
             self.sync()
+        self.alerts.trades()  # после sync: сообщаем только о сохранённых сделках
         if time.time() - self.last_cycle >= CYCLE_SEC:
             self.cycle_fn()
             self.last_cycle = time.time()
             if self.is_owner() and self.restored:
                 self.sync()
+                self.alerts.trades()
         elif time.time() - self.last_sync >= SYNC_SEC:
             self.sync()
         STATUS["last_cycle"] = self.last_cycle
@@ -175,11 +186,15 @@ class Watcher:
     def run(self):
         while True:
             try:
-                self.step()
+                if self.step():
+                    self.alerts.recovered()
             except Exception as e:
                 # только тип ошибки: в тексте могут быть адрес и логин базы
                 STATUS.update(active=False, db="error", error=type(e).__name__)
                 print("[watcher] error:", type(e).__name__)
+                if not self.standby:  # счёт ведёт другой экземпляр, он и сообщит
+                    self.alerts.failed(type(e).__name__)
+            STATUS["telegram"] = self.alerts.status
             time.sleep(CHECK_SEC)
 
 
