@@ -37,5 +37,20 @@ class TestPaperGuards(unittest.TestCase):
             kinds = [__import__("json").loads(l)["kind"] for l in fh if l.strip()]
         self.assertIn("CLOSE", kinds)
 
+    def test_collapse_closes_and_alerts(self):
+        closed = self.pf.evaluate_exits({"T": 0.005})
+        self.assertTrue(closed[0]["ok"], closed)
+        self.assertNotIn(self.pid, self.pf.state["positions"])
+        self.assertEqual(self.pf.state["alerts"][0]["type"], "stop_gap")
+    def test_ordinary_stop_has_no_alert(self):
+        entry = self.pf.state["positions"][self.pid]["entry_exec"]
+        closed = self.pf.evaluate_exits({"T": entry * 0.935})
+        self.assertEqual(closed[0]["reason"], "stop_loss")
+        self.assertNotIn("alerts", self.pf.state)
+    def test_user_limits(self):
+        pos = self.pf.state["positions"][self.pid]
+        self.assertAlmostEqual(pos["sl"] / pos["entry_exec"], 0.94)
+        self.assertAlmostEqual(pos["filled_notional"], 80.0)
+
 if __name__ == "__main__":
     unittest.main()

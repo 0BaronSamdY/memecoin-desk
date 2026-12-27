@@ -5,10 +5,10 @@ from execution.paper_executor import simulate_entry, simulate_exit
 DEFAULT_BALANCE = 1000.0
 MAX_OPEN_POSITIONS = 5
 MAX_EXPOSURE_FRACTION = 0.5
-PER_TRADE_FRACTION = 0.1
+PER_TRADE_FRACTION = 0.08
 DAILY_LOSS_LIMIT_PCT = 10.0
 TAKE_PROFIT_PCT = 20.0
-STOP_LOSS_PCT = 10.0
+STOP_LOSS_PCT = 6.0
 MAX_PRICE_AGE_SEC = 120
 STATE_DEFAULT = "paper2_state.json"
 TRADES_DEFAULT = "paper2_trades.jsonl"
@@ -93,7 +93,7 @@ class PaperPortfolio:
             p = (prices or {}).get(pos["token"])
             if p:
                 _e = pos.get("entry_exec") or 0
-                if isinstance(p, (int, float)) and p == p and p > 0 and (not _e or 0.02 <= p / _e <= 50):
+                if isinstance(p, (int, float)) and p == p and p > 0 and (not _e or p / _e <= 50):
                     pos["last_price"] = p
         self.save()
     def close_position(self, pid, price, reason, ts=None):
@@ -104,7 +104,7 @@ class PaperPortfolio:
                  "fees_paid": pos["fees_paid"]}
         x = simulate_exit(entry, price)
         _e = pos.get("entry_exec") or 0
-        if not (isinstance(price, (int, float)) and price == price and price > 0) or (_e and not (0.02 <= price / _e <= 50)):
+        if not (isinstance(price, (int, float)) and price == price and price > 0) or (_e and price / _e > 50):
             return {"ok": False, "reason": "bad_price_feed"}
         if x["status"] != "CLOSED":
             return {"ok": False, "reason": x.get("reason", "exit_rejected")}
@@ -115,6 +115,13 @@ class PaperPortfolio:
         self._roll_day()
         self.state["day_realized"] += x["realized_pnl"]
         del self.state["positions"][pid]
+        # fill far below the stop: keep a visible alert in the saved state
+        if _e and price <= _e * (1 - 2 * self.sl_pct / 100.0):
+            alerts = self.state.setdefault("alerts", [])
+            alerts.append({"ts": ts or time.time(), "symbol": pos["symbol"], "type": "stop_gap",
+                           "drop_pct": round((1 - price / _e) * 100.0, 1), "stop_pct": self.sl_pct,
+                           "pnl": round(x["realized_pnl"], 2)})
+            self.state["alerts"] = alerts[-20:]
         self._trade("CLOSE", {"position_id": pid, "symbol": pos["symbol"], "reason": reason,
                               "exec_price": x["exec_price"], "realized_pnl": x["realized_pnl"],
                               "return_pct": x["return_pct"]})
@@ -127,7 +134,7 @@ class PaperPortfolio:
             if not p:
                 continue
             _e = pos.get("entry_exec") or 0
-            if not (isinstance(p, (int, float)) and p == p and p > 0) or (_e and not (0.02 <= p / _e <= 50)):
+            if not (isinstance(p, (int, float)) and p == p and p > 0) or (_e and p / _e > 50):
                 continue
             if p >= pos["tp"]:
                 closed.append(self.close_position(pid, p, "take_profit"))
