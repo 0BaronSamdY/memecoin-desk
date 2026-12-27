@@ -9,6 +9,8 @@ PER_TRADE_FRACTION = 0.08
 DAILY_LOSS_LIMIT_PCT = 10.0
 TAKE_PROFIT_PCT = 20.0
 STOP_LOSS_PCT = 6.0
+TRAIL_ARM_PCT = 12.0   # скользящий стоп включается после такого роста от входа
+TRAIL_PCT = 6.0        # и держится на столько ниже максимума цены
 MAX_PRICE_AGE_SEC = 120
 STATE_DEFAULT = "paper2_state.json"
 TRADES_DEFAULT = "paper2_trades.jsonl"
@@ -127,6 +129,17 @@ class PaperPortfolio:
                               "return_pct": x["return_pct"]})
         self.save()
         return {"ok": True, "exit": x, "reason": reason}
+    def _trail(self, pos, price):
+        """Двигает стоп только вверх, за максимумом цены."""
+        entry = pos.get("entry_exec") or 0
+        armed = pos.get("peak")
+        if not entry or (not armed and price < entry * (1 + TRAIL_ARM_PCT / 100.0)):
+            return
+        if price <= (armed or 0):
+            return
+        pos["peak"] = price
+        pos["sl"] = max(pos["sl"], price * (1 - TRAIL_PCT / 100.0))
+        self.save()
     def evaluate_exits(self, prices, ts=None):
         closed = []
         for pid, pos in list(self.state["positions"].items()):
@@ -138,8 +151,10 @@ class PaperPortfolio:
                 continue
             if p >= pos["tp"]:
                 closed.append(self.close_position(pid, p, "take_profit"))
-            elif p <= pos["sl"]:
-                closed.append(self.close_position(pid, p, "stop_loss"))
+                continue
+            self._trail(pos, p)
+            if p <= pos["sl"]:
+                closed.append(self.close_position(pid, p, "trailing_stop" if pos.get("peak") else "stop_loss"))
         return closed
     def record_equity(self, prices=None, ts=None):
         self.state["equity"].append([ts or time.time(), round(self.equity_value(prices), 4)])
