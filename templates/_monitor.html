@@ -1,0 +1,16 @@
+<div id="monBlock">
+  <div class="mon-status status mut" id="mn-status" role="status">Загрузка данных бота</div>
+  <div class="notice" id="mn-stale" hidden></div>
+  <section><h2>Внимание</h2><div class="panel list" id="mn-alerts"></div></section>
+  <section><h2>Открытые позиции</h2><div class="panel list" id="mn-posList"></div></section>
+  <section><h2>История сделок</h2><div class="panel list feed" id="mn-histList"></div></section>
+  <section><h2>Монеты</h2><div class="tabs" id="mn-feedTabs"></div><div class="panel list feed" id="mn-feed"></div></section>
+  <details id="mn-learnBox"><summary>Агенты и обучение</summary>
+    <div class="panel list" id="mn-agentBars"></div>
+    <div class="panel"><div class="facts" id="mn-kLearn" style="margin:0"></div><div id="mn-learnBar"></div><div id="mn-oppWrap"><canvas id="mn-oppChart" role="img" aria-label="Оценки возможностей"></canvas><div class="cap">Оценка возможности, 0–100: зелёный — кандидат, жёлтый — наблюдать, красный — отклонён.</div></div></div>
+  </details>
+  <details><summary>Стратегии и история по дням</summary>
+    <div class="panel scroll"><table id="mn-stratTable"></table></div><div class="panel scroll"><table id="mn-dailyTable"></table></div>
+    <button type="button" class="mon-btn" id="mn-export">Скачать JSON</button>
+  </details>
+</div>
