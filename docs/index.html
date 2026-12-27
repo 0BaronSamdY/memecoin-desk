@@ -104,6 +104,7 @@ footer{font-size:12px;color:var(--muted)}
   <section aria-label="Внимание"><h2>Внимание</h2><div class="panel list" id="alerts"></div></section>
   <section class="full" id="equity"><h2>Капитал</h2><div class="panel"><canvas id="eqChart" role="img"></canvas><div class="cap" id="eqCap"></div></div></section>
   <section class="full" id="positions"><h2>Открытые позиции</h2><div class="panel list" id="posList"></div></section>
+  <section class="full" id="history"><h2>История сделок</h2><div class="panel list feed" id="histList"></div></section>
   <section id="decisions"><h2>Лента</h2><div class="tabs" id="feedTabs"></div><div class="panel list feed" id="feed"></div></section>
   <section id="agents"><h2>Агенты</h2><div class="panel list" id="agentBars"></div></section>
   <section class="full" id="learning"><h2>Самообучение</h2><div class="panel"><div class="facts" id="kLearn" style="margin:0"></div><div id="learnBar"></div><div id="oppWrap"><canvas id="oppChart" role="img" aria-label="Оценки возможностей"></canvas><div class="cap">Оценка возможности, 0–100. Цвет точки: зелёный — кандидат на покупку, жёлтый — наблюдать, красный — отклонён.</div></div></div></section>
@@ -115,9 +116,9 @@ footer{font-size:12px;color:var(--muted)}
 <script>
 "use strict";
 var RAW="https://raw.githubusercontent.com/0BaronSamdY/memecoin-desk/feature/trading-brain-v4-foundation/";
-var LOCAL={"learning_report.json":"learning_report.json","strategy_versions.json":"strategy_versions.json","paper2_state.json":"paper2_state.json","monitoring/daily_log.jsonl":"daily_log.jsonl","v4_decision_log.jsonl":"decision_log.jsonl"};
+var LOCAL={"learning_report.json":"learning_report.json","strategy_versions.json":"strategy_versions.json","paper2_state.json":"paper2_state.json","monitoring/daily_log.jsonl":"daily_log.jsonl","v4_decision_log.jsonl":"decision_log.jsonl","paper2_trades.jsonl":"trades.jsonl"};
 function $(id){return document.getElementById(id);}
-var S={paper:null,learn:null,agents:null,strategies:[],decisions:[],daily:[],source:null,watch:null};
+var S={paper:null,learn:null,agents:null,strategies:[],decisions:[],daily:[],trades:[],source:null,watch:null};
 var timer=null;
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function num(v,d){return (v==null||v===""||isNaN(v))?"—":Number(v).toFixed(d==null?2:d);}
@@ -150,7 +151,7 @@ function load(){
   return fetchText("/monitor/watch").then(function(t){S.watch=parse(t==null?null:{t:t});}).then(loadData);
 }
 function loadData(){
-  return Promise.all(["learning_report.json","strategy_versions.json","paper2_state.json","monitoring/daily_log.jsonl","v4_decision_log.jsonl"].map(get)).then(function(a){
+  return Promise.all(["learning_report.json","strategy_versions.json","paper2_state.json","monitoring/daily_log.jsonl","v4_decision_log.jsonl","paper2_trades.jsonl"].map(get)).then(function(a){
     var paper=readPaper(parse(a[2]));
     if(paper){S.paper=paper;S.source=a[2].src;}else{S.source=null;}
     var r=parse(a[0]);
@@ -159,6 +160,7 @@ function loadData(){
     if(v)S.strategies=Array.isArray(v)?v:Object.values(v.versions||v);
     if(a[3])S.daily=jlines(a[3].t);
     if(a[4])S.decisions=jlines(a[4].t).slice(-60).reverse();
+    if(a[5])S.trades=jlines(a[5].t);
     $("upd").textContent=new Date().toLocaleString("ru-RU");
     render();
   });
@@ -196,6 +198,17 @@ function renderPositions(){
   if(!p){el.innerHTML='<div class="empty">Нет данных.</div>';return;}
   el.innerHTML=p.positions.map(function(q){var last=q.last_price||q.entry_exec,pl=q.qty*last-q.filled_notional-(q.fees_paid||0),price=function(v){return v?Number(v).toPrecision(4):"—";};
     return '<div><div class="row"><b>'+esc(q.symbol||"?")+'</b><b class="'+tone(pl)+'">'+signed(pl)+' $</b></div><div class="facts">'+fact("Вход",price(q.entry_exec))+fact("Сейчас",price(last))+fact("Стоп",price(q.sl))+fact("Цель",price(q.tp))+fact("Вложено",num(q.filled_notional)+" $")+'</div></div>';}).join("")||'<div class="empty">Открытых позиций нет.</div>';
+}
+var REASONS={stop_loss:"Стоп-лосс",trailing_stop:"Скользящий стоп",take_profit:"Цель +20%"};
+function renderHistory(){
+  var opened={},closed=[];
+  S.trades.forEach(function(t){if(t.kind==="OPEN")opened[t.position_id]=t;else if(t.kind==="CLOSE")closed.push(t);});
+  if(!closed.length){$("histList").innerHTML='<div class="empty">Закрытых сделок в журнале пока нет.</div>';return;}
+  var total=0,wins=0,price=function(v){return v?Number(v).toPrecision(4):"—";};
+  closed.forEach(function(t){total+=t.realized_pnl||0;if(t.realized_pnl>0)wins++;});
+  $("histList").innerHTML='<div class="facts" style="margin:0">'+fact("Сделок в журнале",closed.length)+fact("В плюс",wins+" из "+closed.length)+fact("Итог по ним",signed(total)+" $",tone(total))+'</div>'+
+    closed.slice().reverse().map(function(t){var o=opened[t.position_id]||{};
+      return '<div><div class="row"><b>'+esc(t.symbol||"?")+'</b><b class="'+tone(t.realized_pnl)+'">'+signed(t.realized_pnl)+' $ ('+signed(t.return_pct)+'%)</b></div><div>'+esc(REASONS[t.reason]||t.reason||"—")+'</div><div class="mut">Вход '+price(o.exec_price)+' → выход '+price(t.exec_price)+'</div><div class="cap">'+(o.ts?when(o.ts)+" → ":"")+(t.ts?when(t.ts):"")+'</div></div>';}).join("");
 }
 function inRange(ts){var r=+$("cRange").value;return !r||ts>=Date.now()/1000-r*86400;}
 function setupCanvas(c){var dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;var x=c.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);x.font='12px "IBM Plex Sans",system-ui,sans-serif';return [x,w,h];}
@@ -274,7 +287,7 @@ function renderDaily(){
   var d=dailyRows(),full=S.daily.length>0;
   $("dailyTable").innerHTML=!d.length?'<tr><td class="empty">За этот период данных нет.</td></tr>':'<tr><th>Дата</th><th>Капитал</th>'+(full?'<th>Решений</th><th>Закрытый результат</th><th>Просадка</th><th>Стратегия</th>':'')+'</tr>'+d.map(function(q){return '<tr><td>'+esc(q.date)+'</td><td>'+num(q.eq)+'</td>'+(full?'<td>'+(q.n||0)+'</td><td>'+num(q.re)+'</td><td>'+num(q.dd)+'%</td><td>'+esc(q.st||"—")+'</td>':'')+'</tr>';}).join("");
 }
-function render(){renderStatus();renderHero();renderAlerts();drawEq();renderPositions();renderFeed();renderAgents();renderLearn();renderStrat();renderDaily();}
+function render(){renderStatus();renderHero();renderAlerts();drawEq();renderPositions();renderHistory();renderFeed();renderAgents();renderLearn();renderStrat();renderDaily();}
 function setTimer(){clearInterval(timer);var s=+$("cRefresh").value;if(s>0)timer=setInterval(load,s*1000);}
 function theme(v){document.documentElement.dataset.theme=v;render();}
 function toggle(open){$("drawer").classList.toggle("open",open);$("drawerBtn").setAttribute("aria-expanded",$("drawer").classList.contains("open"));}
