@@ -416,13 +416,16 @@ def _monitor_watch():
 @app.route("/monitor/data/<path:name>")
 def _monitor_data(name):
     from flask import send_from_directory, abort
+    import watcher
     root = os.path.dirname(os.path.abspath(__file__))
     dd = os.path.join(root, "docs", "data")
-    if os.path.isfile(os.path.join(dd, name)):
-        return send_from_directory(dd, name)
     m = {"learning_report.json":"learning_report.json","strategy_versions.json":"strategy_versions.json","paper2_state.json":"paper2_state.json","daily_log.jsonl":"monitoring/daily_log.jsonl","decision_log.jsonl":"v4_decision_log.jsonl"}
     rel = m.get(name)
-    if rel and os.path.isfile(os.path.join(root, rel)):
+    live = bool(rel) and os.path.isfile(os.path.join(root, rel))
+    # пока сторож активен, свежие файлы лежат в корне; в docs/data копии из репозитория
+    if not (live and watcher.STATUS.get("active")) and os.path.isfile(os.path.join(dd, name)):
+        return send_from_directory(dd, name)
+    if live:
         return send_from_directory(root, rel)
     abort(404)
 
