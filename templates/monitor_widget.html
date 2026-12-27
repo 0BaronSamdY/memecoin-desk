@@ -10,6 +10,7 @@
 
 <script>
 async function updateMonitor(){
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   try{
     const r = await fetch('/api/monitor/status');
     const d = await r.json();
@@ -17,9 +18,9 @@ async function updateMonitor(){
     if(s){ s.textContent = d.running ? '🟢 Работает' : '⚪ Остановлен'; s.style.color = d.running ? '#4caf50' : '#888'; }
     const c = document.getElementById('mon-count'); if(c) c.textContent = d.check_count || 0;
     const p = document.getElementById('mon-prices');
-    if(p) p.innerHTML = Object.entries(d.last_prices||{}).map(([sym,v])=>`<div>${sym}: $${Number(v).toFixed(8)}</div>`).join('') || 'Нет данных';
+    if(p) p.innerHTML = Object.entries(d.last_prices||{}).map(([sym,v])=>`<div>${esc(sym)}: $${Number(v).toFixed(8)}</div>`).join('') || 'Нет данных';
     const a = document.getElementById('mon-alerts');
-    if(a) a.innerHTML = (d.recent_alerts||[]).slice(-3).join('<br>');
+    if(a) a.innerHTML = (d.recent_alerts||[]).slice(-3).map(esc).join('<br>');
   }catch(e){ console.error('monitor', e); }
 }
 async function startMonitor(){ await fetch('/api/monitor/start',{method:'POST'}); updateMonitor(); }
