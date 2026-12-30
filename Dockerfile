@@ -9,4 +9,4 @@ COPY . .
 
 EXPOSE 7860
 
-CMD python memecoin_desk.py & python app.py
+CMD python app.py

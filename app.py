@@ -281,10 +281,7 @@ def health():
 def start():
     if not admin_ok():
         return jsonify({'error': 'Admin only'}), 403
-    if is_running():
-        return jsonify({'error': 'Already running'}), 400
-    subprocess.Popen(['python', '-u', SCRIPT], stdout=open('nohup.out', 'a'), stderr=subprocess.STDOUT)
-    return jsonify({'success': True})
+    return jsonify({'error': 'Старый бот отключён'}), 410
 
 @app.route('/api/stop', methods=['POST'])
 def stop():
@@ -388,18 +385,6 @@ def monitor_stop():
         return jsonify({'error': 'Admin only'}), 403
     return jsonify(monitor.stop())
 
-def start_bot_in_background():
-    def run_bot():
-        try:
-            subprocess.run(['python', '-u', 'memecoin_desk.py'],
-                           stdout=open('bot.log', 'a'), stderr=subprocess.STDOUT)
-        except Exception as e:
-            print(f"Bot error: {e}")
-    t = threading.Thread(target=run_bot, daemon=True)
-    t.start()
-    print("✅ Бот запущен в потоке")
-
-
 @app.route("/monitor")
 def _monitor_page():
     from flask import send_from_directory, Response
@@ -435,7 +420,6 @@ if __name__ == '__main__':
     except Exception as e:
         print("monitor start error:", e)
     if os.environ.get('PORT'):
-        start_bot_in_background()
         try:
             import watcher
             watcher.start()
