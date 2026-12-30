@@ -29,33 +29,35 @@ def readiness(daily_rows, report):
 def cycle(scan_fn=None, portfolio=None, refresh_fn=None, evaluate_fn=None, digest_fn=None, limit=8):
     from brain4 import smart_scanner
     from execution import paper_runner
-    from execution.paper_portfolio import PaperPortfolio
+    from execution.paper_portfolio import PaperPortfolio, ACCOUNT_LOCK
     from learning import evaluate as ev, digest
     scan_fn = scan_fn or (lambda lim: smart_scanner.scan(limit=lim, pause=smart_scanner.SCAN_PAUSE))
-    portfolio = portfolio or PaperPortfolio()
     refresh_fn = refresh_fn or paper_runner.refresh
     out = {"opened": 0, "closed": 0, "errors": []}
     try:
         results = scan_fn(limit)
     except Exception as e:
         out["errors"].append("scan:%s" % e); results = []
-    for d in (results or []):
+    # счёт читаем только после долгого поиска, иначе затрём продажи сторожа
+    with ACCOUNT_LOCK:
+        portfolio = portfolio or PaperPortfolio()
+        for d in (results or []):
+            try:
+                sc = {}
+                for f in (d.agent_findings or []):
+                    if f.get("agent") == "scanner":
+                        sc = f.get("scores") or {}
+                r = portfolio.open_position(d, sc.get("price_usd"), sc.get("liquidity_usd"), price_ts=time.time())
+                if r.get("ok"):
+                    out["opened"] += 1
+            except Exception as e:
+                out["errors"].append("open:%s" % e)
         try:
-            sc = {}
-            for f in (d.agent_findings or []):
-                if f.get("agent") == "scanner":
-                    sc = f.get("scores") or {}
-            r = portfolio.open_position(d, sc.get("price_usd"), sc.get("liquidity_usd"), price_ts=time.time())
-            if r.get("ok"):
-                out["opened"] += 1
+            prices, closed, eq = refresh_fn(portfolio)
+            out["closed"] = len([c for c in (closed or []) if c.get("ok")])
+            out["equity"] = eq
         except Exception as e:
-            out["errors"].append("open:%s" % e)
-    try:
-        prices, closed, eq = refresh_fn(portfolio)
-        out["closed"] = len([c for c in (closed or []) if c.get("ok")])
-        out["equity"] = eq
-    except Exception as e:
-        out["errors"].append("refresh:%s" % e)
+            out["errors"].append("refresh:%s" % e)
     try:
         (evaluate_fn or (lambda: ev.main(["--horizon", "12", "--limit", "20"])))()
     except Exception as e:

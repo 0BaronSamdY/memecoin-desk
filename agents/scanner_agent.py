@@ -84,6 +84,9 @@ class ScannerAgent(BaseAgent):
                 sources=[SourceMeta("dexscreener", now, DataStatus.UNAVAILABLE.value, 0.0)])
         best = max(pairs, key=lambda p: _f((p.get("liquidity") or {}).get("usd")) or 0.0)
         scores = pair_to_scores(best)
+        # возраст монеты считаем по самому старому пулу, а не по самому крупному
+        born = [t for t in (_f(p.get("pairCreatedAt")) for p in pairs) if t]
+        scores["age_hours"] = (now - min(born) / 1000.0) / 3600.0 if born else None
         findings = ["pair=%s dex=%s liq=$%s vol24=$%s" % (
             scores["pair_address"], best.get("dexId", ""), scores["liquidity_usd"], scores["volume_24h_usd"])]
         return AgentFinding(agent=self.name, status="OK", scores=scores, findings=findings,

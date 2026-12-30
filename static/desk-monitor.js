@@ -83,8 +83,10 @@ function renderHistory(){
   S.trades.forEach(function(t){if(t.kind==="OPEN")opened[t.position_id]=t;else if(t.kind==="CLOSE")closed.push(t);});
   if(!closed.length){$("histList").innerHTML='<div class="empty">Закрытых сделок в журнале пока нет.</div>';return;}
   var total=0,wins=0,price=function(v){return v?Number(v).toPrecision(4):"—";};
-  closed.forEach(function(t){total+=t.realized_pnl||0;if(t.realized_pnl>0)wins++;});
-  $("histList").innerHTML='<div class="facts" style="margin:0">'+fact("Сделок в журнале",closed.length)+fact("В плюс",wins+" из "+closed.length)+fact("Итог по ним",signed(total)+" $",tone(total))+'</div>'+
+  var gain=0,loss=0,worst=null;
+  closed.forEach(function(t){var v=t.realized_pnl||0;total+=v;if(v>0){wins++;gain+=v;}else loss+=v;if(!worst||v<worst.realized_pnl)worst=t;});
+  $("histList").innerHTML='<div class="facts" style="margin:0">'+fact("Сделок в журнале",closed.length)+fact("В плюс",wins+" из "+closed.length)+fact("Итог по ним",signed(total)+" $",tone(total))+
+    fact("Средний плюс",wins?signed(gain/wins)+" $":"—","ok")+fact("Средний минус",closed.length>wins?signed(loss/(closed.length-wins))+" $":"—","bad")+fact("Худшая сделка",esc(worst.symbol||"?")+" "+signed(worst.realized_pnl)+" $",tone(worst.realized_pnl))+'</div>'+
     closed.slice().reverse().map(function(t){var o=opened[t.position_id]||{};
       return '<div><div class="row"><b>'+esc(t.symbol||"?")+'</b><b class="'+tone(t.realized_pnl)+'">'+signed(t.realized_pnl)+' $ ('+signed(t.return_pct)+'%)</b></div><div>'+esc(REASONS[t.reason]||t.reason||"—")+'</div><div class="mut">Вход '+price(o.exec_price)+' → выход '+price(t.exec_price)+'</div><div class="cap">'+(o.ts?when(o.ts)+" → ":"")+(t.ts?when(t.ts):"")+'</div></div>';}).join("");
 }
@@ -121,6 +123,15 @@ var GROUPS=[["buy","Кандидаты"],["watch","Наблюдать"],["out","
 function groupOf(d){return d.indexOf("BUY")>=0?"buy":d==="WATCH"?"watch":"out";}
 /* S.decisions идёт от новых к старым: берём последнюю оценку каждой монеты */
 function latestByToken(){var seen=new Map();S.decisions.forEach(function(q){var k=q.token_address||q.symbol;if(seen.has(k))seen.get(k).n++;else seen.set(k,{q:q,n:1});});return Array.from(seen.values());}
+var WHYNOT={falling_knife:"резко падает",chasing_pump:"уже разогнана",too_young:"моложе суток",age_unknown:"возраст неизвестен",low_liquidity:"мало ликвидности",safety_not_ok:"нет проверки безопасности"};
+var BLOCKS={liquidity:"мало ликвидности",lp_lock:"ликвидность не заблокирована",mint_authority:"можно допечатать монеты",freeze_authority:"можно заморозить монеты",safety_data:"нет проверки безопасности",safety_data_present:"нет проверки безопасности",market_data:"нет рыночных данных",market_data_present:"нет рыночных данных",data_freshness:"данные устарели",sellability_honeypot:"может не продаться"};
+function reason(q){
+  var out=[];
+  (q.warnings||[]).forEach(function(w){if(String(w).indexOf("veto: ")===0){var k=String(w).slice(6);out.push(WHYNOT[k]||k);}});
+  var m=/Blockers: ([^.]+)\./.exec(q.explanation||"");
+  if(m)m[1].split(", ").forEach(function(k){var t=BLOCKS[k]||k;if(out.indexOf(t)<0)out.push(t);});
+  return out.join(", ");
+}
 function renderFeed(){
   var all=latestByToken(),g={buy:[],watch:[],out:[]};
   all.forEach(function(x){g[groupOf(x.q.decision||"")].push(x);});
@@ -128,7 +139,7 @@ function renderFeed(){
   var empty=all.length?"В этой колонке пока пусто.":"Журнал решений пока не публикуется ботом, поэтому показать нечего.";
   $("feed").innerHTML=g[feedTab].map(function(x){var q=x.q,d=q.decision||"",k=groupOf(d),c=k==="buy"?"ok":d==="REJECT"?"bad":"warn",t=String(q.token_address||"");
     var link=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(t)?'<a href="https://dexscreener.com/solana/'+t+'" target="_blank" rel="noopener">DexScreener ↗</a>':'';
-    return '<div><div class="row"><b>'+esc(q.symbol||"?")+'</b><span class="tag '+c+'">'+esc(NAMES[d]||d)+'</span></div><div>Оценка <b>'+num(q.opportunity_score,1)+'</b> · Риск '+num(q.risk_score,1)+' · Уверенность '+num(q.confidence,2)+'</div><div class="mut">Фильтр риска: '+(q.risk_gate==="PASS"?"пройден":q.risk_gate==="BLOCK"?"блок":esc(q.risk_gate||"—"))+'</div><div class="row"><span class="cap">'+(q.timestamp?when(q.timestamp):"")+(x.n>1?" · проверок: "+x.n:"")+'</span>'+link+'</div></div>';}).join("")||'<div class="empty">'+empty+'</div>';
+    return '<div><div class="row"><b>'+esc(q.symbol||"?")+'</b><span class="tag '+c+'">'+esc(NAMES[d]||d)+'</span></div><div>Оценка <b>'+num(q.opportunity_score,1)+'</b> · Риск '+num(q.risk_score,1)+' · Уверенность '+num(q.confidence,2)+'</div><div class="mut">Фильтр риска: '+(q.risk_gate==="PASS"?"пройден":q.risk_gate==="BLOCK"?"блок":esc(q.risk_gate||"—"))+'</div>'+(reason(q)?'<div class="mut">Почему нет: '+esc(reason(q))+'</div>':"")+'<div class="row"><span class="cap">'+(q.timestamp?when(q.timestamp):"")+(x.n>1?" · проверок: "+x.n:"")+'</span>'+link+'</div></div>';}).join("")||'<div class="empty">'+empty+'</div>';
 }
 $("feedTabs").onclick=function(e){var b=e.target.closest("button");if(b){feedTab=b.dataset.g;renderFeed();}};
 function renderStrat(){

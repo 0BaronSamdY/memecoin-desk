@@ -10,7 +10,7 @@ STRATEGY_VERSION="shadow-v4.0.1"
 LOG_PATH=os.environ.get("V4_DECISION_LOG","v4_decision_log.jsonl")
 class DecisionEngine:
     def __init__(self, registry, scoring=None, gate=None, log_path=LOG_PATH):
-        self.registry=registry; self.scoring=scoring or ScoringEngine(); self.gate=gate or RiskGate(); self.log_path=log_path
+        self.registry=registry; self.scoring=scoring or ScoringEngine(); self.gate=gate or RiskGate(); self.log_path=log_path; self.veto=None
     def _metrics(self, findings):
         m={k:None for k in self.scoring.weights}; s={}
         for f in findings:
@@ -90,6 +90,10 @@ class DecisionEngine:
             data_quality=round(quality,3),data_freshness_sec=round(age,1),
             risk_gate=risk.gate,strategy_version=STRATEGY_VERSION,
             weights_version=opp["weights_version"],trading_mode=FF.TRADING_MODE,metrics_used=metrics)
+        why=self.veto(d) if self.veto else None
+        if why:
+            d.risk_gate="BLOCK"; d.decision=DecisionStatus.REJECT.value
+            d.warnings=list(d.warnings)+["veto: "+why]
         self._log(d)
         return d
     def _log(self, d):

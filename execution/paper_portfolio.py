@@ -1,19 +1,24 @@
 # Paper Portfolio 2.0 — isolated virtual portfolio (PAPER mode), own balance/state.
-import json, os, time, uuid
+import json, os, threading, time, uuid
 from execution.paper_executor import simulate_entry, simulate_exit
 
 DEFAULT_BALANCE = 1000.0
 MAX_OPEN_POSITIONS = 5
 MAX_EXPOSURE_FRACTION = 0.5
 PER_TRADE_FRACTION = 0.08
+DRAWDOWN_TRADE_FRACTION = 0.04   # пока счёт ниже стартового
 DAILY_LOSS_LIMIT_PCT = 10.0
 TAKE_PROFIT_PCT = 20.0
 STOP_LOSS_PCT = 6.0
 TRAIL_ARM_PCT = 12.0   # скользящий стоп включается после такого роста от входа
 TRAIL_PCT = 6.0        # и держится на столько ниже максимума цены
 MAX_PRICE_AGE_SEC = 120
+LOSS_COOLDOWN_SEC = 6 * 3600   # после стоп-лосса монету не берём снова
 STATE_DEFAULT = "paper2_state.json"
 TRADES_DEFAULT = "paper2_trades.jsonl"
+
+# счёт меняют два потока сторожа: проверка стопов и покупки после поиска
+ACCOUNT_LOCK = threading.RLock()
 
 class PaperPortfolio:
     def __init__(self, balance=DEFAULT_BALANCE, state_path=STATE_DEFAULT, trades_path=TRADES_DEFAULT,
@@ -35,8 +40,10 @@ class PaperPortfolio:
         return {"balance_initial": balance, "cash": balance, "positions": {},
                 "realized_pnl": 0.0, "day": time.strftime("%Y-%m-%d"), "day_realized": 0.0, "equity": []}
     def save(self):
-        with open(self.state_path, "w", encoding="utf-8") as fh:
+        tmp = self.state_path + ".tmp"   # читатель не должен увидеть половину файла
+        with open(tmp, "w", encoding="utf-8") as fh:
             json.dump(self.state, fh, ensure_ascii=False)
+        os.replace(tmp, self.state_path)
     def _trade(self, kind, payload):
         rec = dict(payload); rec["kind"] = kind; rec["ts"] = time.time(); rec["mode"] = "PAPER"
         with open(self.trades_path, "a", encoding="utf-8") as fh:
@@ -68,11 +75,16 @@ class PaperPortfolio:
         token = getattr(decision, "token_address", "")
         if any(p.get("token") == token for p in self.state["positions"].values()):
             return {"ok": False, "reason": "already_open"}
+        if now - self.state.get("cooldown", {}).get(token, 0) < LOSS_COOLDOWN_SEC:
+            return {"ok": False, "reason": "cooldown_after_loss"}
         if len(self.state["positions"]) >= self.max_positions:
             return {"ok": False, "reason": "max_positions"}
         self._roll_day()
         eq = self.equity_value()
-        notional = eq * self.per_trade_frac
+        frac = self.per_trade_frac
+        if eq < self.state.get("balance_initial", DEFAULT_BALANCE):
+            frac = min(frac, DRAWDOWN_TRADE_FRACTION)
+        notional = eq * frac
         if self.open_exposure() + notional > eq * self.max_exposure_frac:
             return {"ok": False, "reason": "exposure_limit"}
         if self.state["day_realized"] <= -eq * self.daily_loss_pct / 100.0:
@@ -120,6 +132,11 @@ class PaperPortfolio:
         self._roll_day()
         self.state["day_realized"] += x["realized_pnl"]
         del self.state["positions"][pid]
+        if reason == "stop_loss" and x["realized_pnl"] < 0:
+            now = ts or time.time()
+            cool = {k: v for k, v in self.state.get("cooldown", {}).items() if now - v < LOSS_COOLDOWN_SEC}
+            cool[pos["token"]] = now
+            self.state["cooldown"] = cool
         # fill far below the stop: keep a visible alert in the saved state
         if _e and price <= _e * (1 - 2 * self.sl_pct / 100.0):
             alerts = self.state.setdefault("alerts", [])

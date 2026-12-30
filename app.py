@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Memecoin Desk — Flask server (Render + Termux compatible)."""
-import json, os, time, signal, subprocess, threading
+import json, os, secrets, time, signal, subprocess, threading
 from flask import Flask, render_template, jsonify, request, redirect, url_for, flash
 from flask_login import (LoginManager, UserMixin, login_user, logout_user, current_user)
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -8,7 +8,7 @@ from memecoin_desk import equity, load, C
 from robot.monitor import monitor
 
 app = Flask(__name__)
-app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'fallback-secret-key-change-me')
+app.secret_key = os.environ.get('FLASK_SECRET_KEY') or secrets.token_hex(32)
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
@@ -45,7 +45,7 @@ def admin_ok():
 
 users = load_users()
 if not users:
-    users['BaronSamday'] = generate_password_hash(os.environ.get('ADMIN_PASSWORD', 'REMOVED'))
+    users['BaronSamday'] = generate_password_hash(os.environ.get('ADMIN_PASSWORD') or secrets.token_urlsafe(24))
     save_users(users)
     print("✅ Создан админ: BaronSamday")
 

@@ -7,6 +7,10 @@ from core import feature_flags as FF
 
 PROFILES_URL = "https://api.dexscreener.com/token-profiles/latest/v1"
 SCAN_PAUSE = 1.0
+BATCH_URL = "https://api.dexscreener.com/tokens/v1/solana/"
+DISCOVER_POOL = 30   # столько адресов принимает один пакетный запрос
+# второй источник: в свежих профилях почти все монеты моложе суток
+BOOSTS_URL = "https://api.dexscreener.com/token-boosts/top/v1"
 DEFAULT_WATCH = [
     "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
     "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
@@ -41,14 +45,60 @@ def discover(limit=10, timeout=10, include_watch=True):
                 mints.append(m)
     return mints[:max(limit, len(DEFAULT_WATCH))]
 
+def candidates(timeout=10):
+    """Адреса Solana из обоих списков, без повторов."""
+    mints = []
+    for url in (PROFILES_URL, BOOSTS_URL):
+        try:
+            r = requests.get(url, timeout=timeout)
+            r.raise_for_status()
+            for item in (r.json() or []):
+                m = item.get("tokenAddress") if isinstance(item, dict) and item.get("chainId") == "solana" else None
+                if m and m not in mints:
+                    mints.append(m)
+        except Exception as e:
+            print("[scanner] source failed:", type(e).__name__)
+    return mints
+
+def prefilter(mints, timeout=10, now=None):
+    """Пачками по 30 отсеивает неликвидные, молодые, разогнанные и падающие.
+    Если пакетный запрос не удался, пачка идёт на полную проверку как есть."""
+    now = now or time.time()
+    keep = []
+    for i in range(0, len(mints), DISCOVER_POOL):
+        chunk = mints[i:i + DISCOVER_POOL]
+        try:
+            r = requests.get(BATCH_URL + ",".join(chunk), timeout=timeout)
+            r.raise_for_status()
+            pairs = [p for p in r.json() if isinstance(p, dict)]
+        except Exception:
+            keep += chunk
+            continue
+        for mint in chunk:
+            own = [p for p in pairs if (p.get("baseToken") or {}).get("address") == mint]
+            if not own:
+                continue
+            best = max(own, key=lambda p: _num((p.get("liquidity") or {}).get("usd")))
+            h1 = _num((best.get("priceChange") or {}).get("h1"))
+            born = [_num(p.get("pairCreatedAt")) for p in own if p.get("pairCreatedAt")]
+            if _num((best.get("liquidity") or {}).get("usd")) < MIN_LIQ_USD:
+                continue
+            if h1 > MAX_PUMP_H1 or h1 <= MAX_DUMP_H1:
+                continue
+            if born and now - min(born) / 1000.0 < MIN_AGE_H * 3600:
+                continue
+            keep.append(mint)
+    return keep
+
 def rank(results, min_opportunity=0.0):
     out = [d for d in results if _num(d.opportunity_score, 0) >= min_opportunity]
     out.sort(key=lambda d: _num(d.opportunity_score, 0), reverse=True)
     return out
 
 def scan(limit=10, min_opportunity=0.0, discover_fn=None, engine=None, pause=0.0, log_path=None):
-    df = discover_fn or (lambda lim: discover(lim))
+    df = discover_fn or (lambda lim: prefilter(candidates())[:lim])
     eng = engine or runtime.build_engine(log_path=log_path)
+    eng.veto = _quality_block   # причина отказа должна попасть в журнал решений
     out = []
     for mint in df(limit):
         try:
@@ -73,6 +123,7 @@ def _scanner_scores(decision):
 MIN_LIQ_USD = 50000.0
 MAX_PUMP_H1 = 30.0
 MIN_AGE_H = 24.0
+MAX_DUMP_H1 = -15.0
 
 def _quality_block(d):
     sc = _scanner_scores(d)
@@ -82,7 +133,11 @@ def _quality_block(d):
     pump = _num(sc.get("price_change_h1", sc.get("h1_change", sc.get("change_h1"))), None)
     if pump is not None and pump > MAX_PUMP_H1:
         return "chasing_pump"
+    if pump is not None and pump <= MAX_DUMP_H1:
+        return "falling_knife"
     age = _num(sc.get("age_hours", sc.get("pair_age_hours", sc.get("age_h"))), None)
+    if sc and age is None:
+        return "age_unknown"
     if age is not None and age < MIN_AGE_H:
         return "too_young"
     for f in (d.agent_findings or []):

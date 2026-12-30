@@ -1,4 +1,4 @@
-"""Сторож PAPER на Render: каждую минуту проверяет стоп/цель, раз в 30 минут
+"""Сторож PAPER на Render: каждую минуту проверяет стоп/цель, раз в 10 минут
 запускает полный цикл бота. Состояние хранится в Supabase (таблица md_kv),
 поэтому переживает перезапуск. Реальной торговли нет.
 
@@ -9,7 +9,7 @@ import alerts
 import db
 
 CHECK_SEC = 60
-CYCLE_SEC = 1800
+CYCLE_SEC = 600
 SYNC_SEC = 600       # как часто сохранять состояние без сделок
 OWNER_STALE_SEC = 600
 # файл -> сколько последних строк хранить (None = файл целиком)
@@ -79,7 +79,7 @@ def _read(path, keep):
 
 
 class Watcher:
-    def __init__(self, store, price_fn=None, cycle_fn=None):
+    def __init__(self, store, price_fn=None, cycle_fn=None, background=False):
         self.store = store
         self.me = uuid.uuid4().hex
         self.price_fn = price_fn or _price
@@ -90,6 +90,9 @@ class Watcher:
         self.last_sync = 0.0
         self.alerts = alerts.Alerts(store)
         self.standby = False
+        self.background = background   # поиск в отдельном потоке, стопы не ждут
+        self.worker = None
+        self.worker_error = None
 
     def claim(self):
         self.store.put("watch:owner", {"id": self.me})
@@ -107,6 +110,11 @@ class Watcher:
         return False
 
     def restore(self):
+        from execution.paper_portfolio import ACCOUNT_LOCK
+        with ACCOUNT_LOCK:
+            self._restore()
+
+    def _restore(self):
         for path in FILES:
             v, _ = self.store.get(_key(path))
             if v is None:
@@ -137,22 +145,54 @@ class Watcher:
 
     def watch(self):
         """Только цены и выходы. Точку графика пишем лишь при закрытии."""
-        from execution.paper_portfolio import PaperPortfolio
-        pf = PaperPortfolio()
+        from execution.paper_portfolio import PaperPortfolio, ACCOUNT_LOCK
         prices = {}
-        for pos in list(pf.state["positions"].values()):
+        for pos in list(PaperPortfolio().state["positions"].values()):
             p = self.price_fn(pos["token"])
             if p:
                 prices[pos["token"]] = p
-        self.alerts.prices(dict(pf.state["positions"]), prices)
-        closed = []
-        if prices:
-            pf.mark(prices)
-            closed = [c for c in pf.evaluate_exits(prices) if c.get("ok")]
-            if closed:
-                pf.record_equity(prices)
-        STATUS["open"] = len(pf.state["positions"])
+        with ACCOUNT_LOCK:
+            pf = PaperPortfolio()   # свежий счёт: пока брали цены, мог пройти поиск
+            self.alerts.prices(dict(pf.state["positions"]), prices)
+            closed = []
+            if prices:
+                pf.mark(prices)
+                closed = [c for c in pf.evaluate_exits(prices) if c.get("ok")]
+                if closed:
+                    pf.record_equity(prices)
+            STATUS["open"] = len(pf.state["positions"])
         return closed
+
+    def _cycle_job(self):
+        try:
+            self.cycle_fn()
+        except Exception as e:
+            self.worker_error = e
+
+    def _after_cycle(self):
+        if self.is_owner() and self.restored:
+            self.sync()
+            self.alerts.trades()
+
+    def _cycle(self):
+        if self.worker is not None:
+            if self.worker.is_alive():
+                return
+            self.worker = None
+            err, self.worker_error = self.worker_error, None
+            if err:
+                raise err
+            self._after_cycle()
+        if time.time() - self.last_cycle >= CYCLE_SEC:
+            self.last_cycle = time.time()
+            if self.background:
+                self.worker = threading.Thread(target=self._cycle_job, daemon=True)
+                self.worker.start()
+            else:
+                self.cycle_fn()
+                self._after_cycle()
+        elif time.time() - self.last_sync >= SYNC_SEC:
+            self.sync()
 
     def step(self):
         if not self.restored:
@@ -172,14 +212,7 @@ class Watcher:
         if closed:
             self.sync()
         self.alerts.trades()  # после sync: сообщаем только о сохранённых сделках
-        if time.time() - self.last_cycle >= CYCLE_SEC:
-            self.cycle_fn()
-            self.last_cycle = time.time()
-            if self.is_owner() and self.restored:
-                self.sync()
-                self.alerts.trades()
-        elif time.time() - self.last_sync >= SYNC_SEC:
-            self.sync()
+        self._cycle()
         STATUS["last_cycle"] = self.last_cycle
         return True
 
@@ -232,7 +265,7 @@ def start():
         STATUS["db"] = "not_configured"
         return False
     STATUS.update(enabled=True, hint=_hint())
-    w = Watcher(Store())
+    w = Watcher(Store(), background=True)
     threading.Thread(target=w.run, daemon=True).start()
     print("[watcher] started")
     return True
