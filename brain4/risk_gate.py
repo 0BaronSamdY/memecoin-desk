@@ -28,7 +28,7 @@ class RiskGate:
         liq=market.get("liquidity_usd")
         add("liquidity", liq is not None and liq>=self.c["min_liq"], "liq=%s"%liq, True, 15)
         lp=safety_scores.get("lp_locked_pct")
-        add("lp_lock", lp is not None and lp>=self.c["min_lp"], "lp=%s"%lp, False, 10)
+        add("lp_lock", lp is not None and lp>=self.c["min_lp"], "lp=%s"%lp, True, 10)
         t10=safety_scores.get("top10_pct")
         add("holder_concentration", t10 is None or t10<=self.c["max_top10"], "top10=%s"%t10, False, 10)
         imp=market.get("price_impact_pct")

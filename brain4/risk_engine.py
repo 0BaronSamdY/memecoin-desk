@@ -55,9 +55,9 @@ class RiskEngine:
         top10 = scores.get("top10_pct"); insider = scores.get("insider_pct"); lp = scores.get("lp_locked_pct")
         checks["holder_concentration"] = top10 is None or top10 <= self.c["max_top10"]
         checks["insider_allocation"] = insider is None or insider <= self.c["max_insider"]
-        checks["lp_lock"] = lp is None or lp >= 80
-        if lp is not None and lp < 80:
-            points += 10
+        checks["lp_lock"] = lp is not None and lp >= 80
+        if lp is None or lp < 80:
+            blockers.append("lp_lock"); points += 10
         if top10 is not None and top10 > self.c["max_top10"]:
             points += 10
         if insider is not None and insider > self.c["max_insider"]:
