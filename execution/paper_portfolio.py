@@ -13,7 +13,8 @@ STOP_LOSS_PCT = 6.0
 TRAIL_ARM_PCT = 12.0   # скользящий стоп включается после такого роста от входа
 TRAIL_PCT = 6.0        # и держится на столько ниже максимума цены
 MAX_PRICE_AGE_SEC = 120
-LOSS_COOLDOWN_SEC = 6 * 3600   # после стоп-лосса монету не берём снова
+COOLDOWN_SEC = 6 * 3600   # после продажи ботом монету не берём снова
+AUTO_EXITS = ("stop_loss", "take_profit", "trailing_stop")
 STATE_DEFAULT = "paper2_state.json"
 TRADES_DEFAULT = "paper2_trades.jsonl"
 
@@ -75,8 +76,8 @@ class PaperPortfolio:
         token = getattr(decision, "token_address", "")
         if any(p.get("token") == token for p in self.state["positions"].values()):
             return {"ok": False, "reason": "already_open"}
-        if now - self.state.get("cooldown", {}).get(token, 0) < LOSS_COOLDOWN_SEC:
-            return {"ok": False, "reason": "cooldown_after_loss"}
+        if now - self.state.get("cooldown", {}).get(token, 0) < COOLDOWN_SEC:
+            return {"ok": False, "reason": "cooldown_after_exit"}
         if len(self.state["positions"]) >= self.max_positions:
             return {"ok": False, "reason": "max_positions"}
         self._roll_day()
@@ -132,9 +133,9 @@ class PaperPortfolio:
         self._roll_day()
         self.state["day_realized"] += x["realized_pnl"]
         del self.state["positions"][pid]
-        if reason == "stop_loss" and x["realized_pnl"] < 0:
+        if reason in AUTO_EXITS:
             now = ts or time.time()
-            cool = {k: v for k, v in self.state.get("cooldown", {}).items() if now - v < LOSS_COOLDOWN_SEC}
+            cool = {k: v for k, v in self.state.get("cooldown", {}).items() if now - v < COOLDOWN_SEC}
             cool[pos["token"]] = now
             self.state["cooldown"] = cool
         # fill far below the stop: keep a visible alert in the saved state

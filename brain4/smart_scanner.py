@@ -1,6 +1,7 @@
 # Smart Scanner (Sprint 4C) — discover Solana candidates, run agent pipeline, rank (SHADOW).
 # Optional paper handoff only when V4_PAPER_EXEC=true AND --paper passed. Never auto-executes.
 import sys, time
+from itertools import zip_longest
 import requests
 from brain4 import runtime
 from core import feature_flags as FF
@@ -11,6 +12,17 @@ BATCH_URL = "https://api.dexscreener.com/tokens/v1/solana/"
 DISCOVER_POOL = 30   # столько адресов принимает один пакетный запрос
 # второй источник: в свежих профилях почти все монеты моложе суток
 BOOSTS_URL = "https://api.dexscreener.com/token-boosts/top/v1"
+# третий источник: монеты, которыми сейчас активно торгуют (бесплатно, 30 запросов в минуту)
+GECKO_URL = "https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?page=1"
+# четвёртый источник: тренды Jupiter (без ключа, 0.5 запроса в секунду)
+JUP_URL = "https://api.jup.ag/tokens/v2/toptrending/24h?limit=100"
+JUP_MIN_MCAP, JUP_MAX_MCAP = 300000.0, 20000000.0
+NOT_MEME_TAGS = {"stocks", "rwa", "prestocks"}   # токены акций и реальных активов
+NOT_MEMES = {
+    "So11111111111111111111111111111111111111112",   # SOL
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",  # USDC
+    "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",  # USDT
+}
 DEFAULT_WATCH = [
     "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
     "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
@@ -45,19 +57,44 @@ def discover(limit=10, timeout=10, include_watch=True):
                 mints.append(m)
     return mints[:max(limit, len(DEFAULT_WATCH))]
 
+def _dex_mints(data):
+    return [x.get("tokenAddress") for x in (data or [])
+            if isinstance(x, dict) and x.get("chainId") == "solana"]
+
+def _gecko_mints(data):
+    out = []
+    for pool in (data or {}).get("data") or []:
+        ref = (((pool.get("relationships") or {}).get("base_token") or {}).get("data") or {}).get("id") or ""
+        if ref.startswith("solana_"):
+            out.append(ref[len("solana_"):])
+    return out
+
+def _jup_mints(data):
+    """Из трендов Jupiter берём только малые и средние монеты с живой торговлей."""
+    return [x.get("id") for x in (data or [])
+            if isinstance(x, dict)
+            and JUP_MIN_MCAP <= _num(x.get("mcap")) <= JUP_MAX_MCAP
+            and x.get("organicScoreLabel") != "low"
+            and not NOT_MEME_TAGS.intersection(x.get("tags") or [])
+            and "USD" not in (x.get("symbol") or "").upper()]
+
 def candidates(timeout=10):
-    """Адреса Solana из обоих списков, без повторов."""
-    mints = []
-    for url in (PROFILES_URL, BOOSTS_URL):
+    """Адреса Solana из четырёх списков по очереди, без повторов и без SOL/стейблов.
+    Очередь нужна, чтобы один список не занял все места в проверке."""
+    lists = []
+    for url, parse in ((GECKO_URL, _gecko_mints), (JUP_URL, _jup_mints),
+                       (BOOSTS_URL, _dex_mints), (PROFILES_URL, _dex_mints)):
         try:
             r = requests.get(url, timeout=timeout)
             r.raise_for_status()
-            for item in (r.json() or []):
-                m = item.get("tokenAddress") if isinstance(item, dict) and item.get("chainId") == "solana" else None
-                if m and m not in mints:
-                    mints.append(m)
+            lists.append(parse(r.json()))
         except Exception as e:
             print("[scanner] source failed:", type(e).__name__)
+    mints = []
+    for row in zip_longest(*lists):
+        for m in row:
+            if m and m not in NOT_MEMES and m not in mints:
+                mints.append(m)
     return mints
 
 def prefilter(mints, timeout=10, now=None):

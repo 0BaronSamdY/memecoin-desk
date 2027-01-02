@@ -1,4 +1,5 @@
 import time, types
+import pytest
 import brain4.smart_scanner as ss
 from agents.scanner_agent import ScannerAgent
 from execution.paper_portfolio import PaperPortfolio
@@ -76,10 +77,47 @@ def test_search_does_not_undo_a_stop(tmp_path, monkeypatch):
                    evaluate_fn=lambda: None, digest_fn=lambda: {})
     assert PaperPortfolio().state["positions"] == {}
 
-def test_no_rebuy_right_after_loss(tmp_path):
+@pytest.mark.parametrize("price", [0.8, 1.3])   # стоп-лосс и тейк-профит
+def test_no_rebuy_right_after_exit(tmp_path, price):
     d = types.SimpleNamespace(risk_gate="PASS", decision="BUY_CANDIDATE", token_address="t", symbol="T")
     pf = PaperPortfolio(state_path=str(tmp_path / "s"), trades_path=str(tmp_path / "t"))
     pf.open_position(d, 1.0, 1e6)
-    pf.evaluate_exits({"t": 0.8})
-    assert pf.open_position(d, 0.8, 1e6)["reason"] == "cooldown_after_loss"
-    assert pf.open_position(d, 0.8, 1e6, ts=time.time() + 7 * 3600)["ok"]
+    assert pf.evaluate_exits({"t": price})[0]["ok"]
+    assert pf.open_position(d, price, 1e6)["reason"] == "cooldown_after_exit"
+    assert pf.open_position(d, price, 1e6, ts=time.time() + 7 * 3600)["ok"]
+
+
+def _fake_get(gecko_ok=True):
+    from brain4 import smart_scanner as ss
+
+    class R:
+        def __init__(self, data): self.data = data
+        def raise_for_status(self): pass
+        def json(self): return self.data
+
+    def get(url, **kw):
+        if url == ss.GECKO_URL:
+            if not gecko_ok:
+                raise ConnectionError("down")
+            ids = ["solana_G1", "solana_So11111111111111111111111111111111111111112", "solana_B1"]
+            return R({"data": [{"relationships": {"base_token": {"data": {"id": i}}}} for i in ids]})
+        if url == ss.JUP_URL:
+            ok = {"id": "J1", "symbol": "DOG", "mcap": 1e6, "organicScoreLabel": "medium", "tags": ["meme"]}
+            return R([ok, dict(ok, id="big", mcap=5e7), dict(ok, id="stock", tags=["stocks"]),
+                      dict(ok, id="low", organicScoreLabel="low"), dict(ok, id="usd", symbol="sUSD")])
+        name = "B" if url == ss.BOOSTS_URL else "P"
+        return R([{"chainId": "solana", "tokenAddress": name + "1"},
+                  {"chainId": "base", "tokenAddress": "nope"}])
+    return ss, get
+
+
+def test_candidates_takes_turns_between_sources(monkeypatch):
+    ss, get = _fake_get()
+    monkeypatch.setattr(ss.requests, "get", get)
+    assert ss.candidates() == ["G1", "J1", "B1", "P1"]
+
+
+def test_candidates_survives_gecko_outage(monkeypatch):
+    ss, get = _fake_get(gecko_ok=False)
+    monkeypatch.setattr(ss.requests, "get", get)
+    assert ss.candidates() == ["J1", "B1", "P1"]
